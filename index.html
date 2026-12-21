@@ -2277,13 +2277,46 @@ input[type="text"], input[type="tel"], input[type="password"] {
         const enterBtn = document.createElement('button');
         enterBtn.type = 'button';
         enterBtn.className = 'act-btn enter';
-        enterBtn.textContent = '✅ 입장완료';
+        enterBtn.textContent = '✅ 전원 입장완료';
         enterBtn.addEventListener('click', () => {
           item.status = 'entered';
           saveEntry(item);
           renderStaff();
         });
         actions.appendChild(enterBtn);
+
+        if (item.people > 1) {
+          const splitBtn = document.createElement('button');
+          splitBtn.type = 'button';
+          splitBtn.className = 'act-btn';
+          splitBtn.textContent = '✂️ 1명 먼저 입장';
+          splitBtn.addEventListener('click', () => {
+            const pMochi = { blueberry: 0, mango: 0, muscat: 0 };
+            if (item.blueberry > 0) { item.blueberry -= 1; pMochi.blueberry = 1; }
+            else if (item.mango > 0) { item.mango -= 1; pMochi.mango = 1; }
+            else if (item.muscat > 0) { item.muscat -= 1; pMochi.muscat = 1; }
+            item.people -= 1;
+            item.status = 'waiting';
+            saveEntry(item);
+            saveEntry({
+              id: item.id + '_p_' + Date.now().toString(36),
+              num: item.num,
+              name: item.name + ' (1명 먼저 입장)',
+              classInfo: item.classInfo,
+              people: 1,
+              phone: item.phone,
+              splitPref: 'split',
+              blueberry: pMochi.blueberry,
+              mango: pMochi.mango,
+              muscat: pMochi.muscat,
+              status: 'entered',
+              createdAt: Date.now()
+            });
+            renderStaff();
+            showToast('✂️ 1명 먼저 입장 처리! 남은 ' + item.people + '명은 대기열에 그대로 있어요.');
+          });
+          actions.appendChild(splitBtn);
+        }
 
         const chatInitBtn = document.createElement('button');
         chatInitBtn.type = 'button';
