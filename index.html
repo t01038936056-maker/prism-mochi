@@ -1189,6 +1189,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <button type="button" class="small-btn pink" id="btn-lookup" style="min-width:74px;justify-content:center;">조회</button>
         <button type="button" class="small-btn" id="btn-lookup-refresh" style="min-width:44px;justify-content:center;" title="새로고침">🔄</button>
       </div>
+      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);">
+        <span id="alert-status-hint" style="font-size:12.5px;font-weight:700;color:var(--muted);">🔕 내 순서·수령 호출 시 소리/진동 알림 받기</span>
+        <button type="button" class="small-btn" id="btn-enable-alert" style="min-height:34px;font-size:12.5px;">🔔 알림 켜기</button>
+      </div>
     </div>
     <div id="lookup-results"></div>
 
@@ -1344,6 +1348,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
       <!-- TAB 3: SETTINGS (Stage, Stock, Gate, CSV, Reset) -->
       <div id="admin-tab-settings" class="hidden">
+        <div id="admin-settings-summary" style="padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--border);margin-bottom:10px;font-size:13px;font-weight:800;line-height:1.5;">
+          현재 설정 불러오는 중...
+        </div>
         <div class="card">
           <div style="font-family:'Jua',sans-serif;font-size:18px;">🎬 현재 체험 팀 실시간 진행 단계 (앞 팀 현황)</div>
           <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="admin-stage-desc">
@@ -1383,7 +1390,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           </div>
           <div class="ctrl-row">
             <button type="button" class="small-btn pink" id="btn-save-limits">💾 재고 한도 저장</button>
-            <span id="lim-remain-desc" style="font-size:12.5px;font-weight:700;color:var(--muted);"></span>
+            <button type="button" class="small-btn" id="btn-preset-limits">🎯 추천 세팅 (50·40·60)</button>
+            <span id="lim-remain-desc" style="font-size:12.5px;font-weight:700;color:var(--muted);width:100%;"></span>
           </div>
         </div>
 
@@ -1411,8 +1419,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div style="font-size:13.5px;font-weight:800;color:var(--danger);margin-bottom:8px;">
               ⚠️ [2차 확인] 정말 모든 예약·채팅·진행단계를 영구 삭제할까요? (복구 불가)
             </div>
+            <input type="text" id="reset-confirm-input" placeholder="실수 방지를 위해 '초기화' 를 입력해 주세요" autocomplete="off" style="margin-bottom:8px;min-height:38px;padding:6px 10px;font-size:13px;background:#FFF;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="small-btn danger" id="btn-reset-all-step2">🚨 네, 진짜 전부 초기화</button>
+              <button type="button" class="small-btn danger" id="btn-reset-all-step2" disabled style="opacity:0.45;">🚨 네, 진짜 전부 초기화</button>
               <button type="button" class="small-btn" id="btn-reset-all-cancel">취소</button>
             </div>
           </div>
@@ -1431,6 +1440,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
     <div style="font-family:'Jua',sans-serif;font-size:24px;color:var(--ink);margin-top:8px;">접수 완료!</div>
     <div class="celebrate-num" id="celebrate-num">#01</div>
     <div style="font-size:14px;font-weight:800;color:var(--muted);margin-top:6px;">대기표가 발급되었어요!</div>
+  </div>
+</div>
+
+<div class="celebrate-overlay hidden" id="call-alert-overlay" style="z-index:260;">
+  <div class="celebrate-box" style="border-color:var(--pink);max-width:340px;">
+    <div style="font-size:44px;line-height:1;">🔔🍡✨</div>
+    <div id="call-alert-title" style="font-family:'Jua',sans-serif;font-size:23px;color:var(--pink);margin-top:8px;">지금 내 차례예요!</div>
+    <div id="call-alert-desc" style="font-size:14px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.5;">5분 내로 호연관 3층 기술실(가정실 맞은편)로 오세요!</div>
+    <button type="button" class="submit-btn" id="btn-close-call-alert" style="margin-top:14px;min-height:44px;font-size:16px;">✅ 확인했어요!</button>
   </div>
 </div>
 
@@ -1524,6 +1542,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
           if (($('inp-lookup').value || '').trim()) renderLookup();
           renderChats();
         }
+        checkMyAlertStatus();
         if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
           const ae = document.activeElement;
           const typingInAdminChat = ae && $('admin-chat-list') && $('admin-chat-list').contains(ae);
@@ -1700,8 +1719,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
       const eta = computeETAForAheadPeople(activePeople);
       const curInBatch = activePeople % BATCH_SIZE;
       const pct = Math.min(100, Math.round((curInBatch / BATCH_SIZE) * 100));
+      const estMins = Math.floor(activePeople / BATCH_SIZE) * getSlotMins();
       $('live-wait-cnt').textContent = active.length + '팀 (' + activePeople + '명)';
-      $('live-eta-time').textContent = '관리자 확인 후 사이트 안내';
+      $('live-eta-time').textContent = active.length === 0 ? '바로 입장 가능!' : (estMins === 0 ? '다음 타임 곧 입장!' : '약 ' + estMins + '분 뒤 예상');
       $('live-prog-fill').style.width = pct + '%';
       $('live-batch-sub').textContent =
         eta.batchNo + '번째 타임 (' + curInBatch + '/' + BATCH_SIZE + '명 채워짐 · ' + (BATCH_SIZE - curInBatch) + '명 자리 남음)';
@@ -1853,28 +1873,41 @@ input[type="text"], input[type="tel"], input[type="password"] {
         const aheadList = active.slice(0, Math.max(0, idxInActive));
         const aheadPeople = aheadList.reduce((s, x) => s + (x.people || 0), 0);
         const eta = computeETAForAheadPeople(aheadPeople);
+        const estWaitMins = Math.floor(aheadPeople / BATCH_SIZE) * getSlotMins();
 
         const stTitle = document.createElement('div');
         stTitle.style.fontSize = '13px';
         stTitle.style.fontWeight = '700';
         stTitle.textContent = item.status === 'called'
           ? '📞 지금 호출 중! 5분 내로 호연관 3층 기술실(가정실 맞은편)로 오세요!'
-          : '예상 입장 시각 (호연관 3층 기술실)';
+          : '내 순서 & 예상 대기 (호연관 3층 기술실)';
 
         const etaBig = document.createElement('div');
         etaBig.className = 'eta-big';
         etaBig.textContent = item.status === 'called'
-          ? '지금 입장해 주세요!'
-          : (item.customEta ? item.customEta : '관리자 확인 후 안내 예정');
+          ? '지금 바로 입장해 주세요!'
+          : item.customEta
+            ? item.customEta
+            : aheadList.length === 0
+              ? '바로 다음 차례! (준비해 주세요)'
+              : (estWaitMins <= 0 ? '이번/다음 타임 곧 입장!' : '약 ' + estWaitMins + '분 뒤 입장 예상');
 
         const aheadEl = document.createElement('div');
         aheadEl.style.fontSize = '14px';
         aheadEl.style.fontWeight = '700';
         aheadEl.textContent = aheadList.length === 0
-          ? '바로 다음 입장 순서예요!'
+          ? '내 앞 대기 없음 · 호출되면 바로 입장해요!'
           : '내 앞 대기: ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
 
-        stBox.append(stTitle, etaBig, aheadEl);
+        const proxWrap = document.createElement('div');
+        proxWrap.style.cssText = 'margin-top:8px;';
+        const proxPct = item.status === 'called' ? 100 : (aheadList.length === 0 ? 92 : Math.max(12, Math.min(88, Math.round(100 - (aheadList.length * 10)))));
+        proxWrap.innerHTML =
+          '<div style="height:8px;border-radius:999px;background:rgba(58,37,57,0.12);overflow:hidden;">' +
+            '<div style="height:100%;width:' + proxPct + '%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:999px;transition:width .35s ease;"></div>' +
+          '</div>';
+
+        stBox.append(stTitle, etaBig, aheadEl, proxWrap);
       } else {
         const doneEl = document.createElement('div');
         doneEl.className = 'eta-big';
@@ -2116,7 +2149,21 @@ input[type="text"], input[type="tel"], input[type="password"] {
     fbPut('config/limits', next);
     updateMochiHint();
     renderStaff();
+    renderAdminControls();
     showToast('맛별 재고 한도를 저장했어요');
+  });
+
+  $('btn-preset-limits').addEventListener('click', () => {
+    $('lim-bb').value = 50;
+    $('lim-mg').value = 40;
+    $('lim-ms').value = 60;
+    const next = { blueberry: 50, mango: 40, muscat: 60 };
+    localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(next));
+    fbPut('config/limits', next);
+    updateMochiHint();
+    renderStaff();
+    renderAdminControls();
+    showToast('🎯 추천 세팅(블루베리 50 · 망고 40 · 샤머 60) 저장 완료!');
   });
 
   $('btn-mode-auto').addEventListener('click', () => {
@@ -2172,7 +2219,23 @@ input[type="text"], input[type="tel"], input[type="password"] {
   }
   function renderStageTrackers() {
     const st = getStage();
-    const calledList = loadEntries().filter((x) => x.status === 'called');
+    const allEntries = loadEntries();
+    const waitingList = allEntries.filter((x) => x.status === 'waiting' || x.status === 'called');
+    const waitingPeople = waitingList.reduce((s, x) => s + (x.people || 0), 0);
+    const enteredList = allEntries.filter((x) => x.status === 'entered');
+    const calledList = allEntries.filter((x) => x.status === 'called');
+    const curNum = calledList.length > 0
+      ? calledList[0].num
+      : (enteredList.length > 0 ? enteredList[enteredList.length - 1].num : 0);
+    const stockSt = getStockStatus();
+    const totalRemainMochi = stockSt.remaining.blueberry + stockSt.remaining.mango + stockSt.remaining.muscat;
+
+    const boardHtml =
+      '<div style="margin-bottom:10px;padding:9px 12px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800;">' +
+        '<span>📢 <strong style="color:var(--pink);">' + (curNum > 0 ? '지금 #' + String(curNum).padStart(2, '0') + '번대 입장 중' : '입장 시작 전') + '</strong></span>' +
+        '<span>대기 <strong style="color:var(--ink);">' + waitingList.length + '팀 (' + waitingPeople + '명)</strong> · 남은 떡 <strong style="color:var(--mint);">' + totalRemainMochi + '개</strong></span>' +
+      '</div>';
+
     const calledHtml = calledList.length > 0
       ? '<div style="margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--pink);color:#FFF;border:2px solid var(--border);font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;animation:pulseGlow 1.5s ease-in-out infinite;">' +
           '<span>🔔 지금 호출 중: ' + calledList.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ') + '</span>' +
@@ -2196,6 +2259,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         ? '곧 끝나요! 다음 조 입장 준비해 주세요 🏃'
         : '앞 팀 진행 중 · 예약은 계속 받을 수 있어요!';
     const html =
+      boardHtml +
       calledHtml +
       '<div class="stage-banner">' +
         '<span class="' + pillCls + '">' + pillTxt + '</span>' +
@@ -2255,6 +2319,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
     });
     if ($('admin-stage-desc')) {
       $('admin-stage-desc').textContent = '현재 ' + st.round + '타임 · ' + (st.step === 0 ? '대기 중' : st.step + '단계 진행 중') + ' (대기자 화면에 실시간 표시됨)';
+    }
+    if ($('admin-settings-summary')) {
+      const stockSt = getStockStatus();
+      const gateTxt = mode === 'open' ? '🟢 수동 열림' : (mode === 'closed' ? '🔴 마감' : '⏰ 목 08:50 자동');
+      $('admin-settings-summary').innerHTML =
+        '📊 <strong>현재 상태 요약:</strong> ' + gateTxt + ' · ' + st.round + '타임 ' + (st.step === 0 ? '대기' : st.step + '단계') +
+        '<br>🍡 남은 재고: 🫐 ' + stockSt.remaining.blueberry + ' · 🥭 ' + stockSt.remaining.mango + ' · 🍇 ' + stockSt.remaining.muscat + '개';
     }
   }
 
@@ -3563,11 +3634,150 @@ input[type="text"], input[type="tel"], input[type="password"] {
   $('btn-admin-refresh').addEventListener('click', doManualRefresh);
   $('btn-replay-curtain').addEventListener('click', playCurtain);
 
+  let alertEnabled = false;
+  let audioCtx = null;
+  const lastAlertState = {};
+
+  function unlockAudioAndAlerts() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !audioCtx) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) {}
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission(); } catch (_) {}
+    }
+  }
+
+  function playChime(kind) {
+    if (!alertEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = kind === 'call' ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 783.99];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = audioCtx.currentTime + i * 0.14;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    } catch (_) {}
+  }
+
+  function triggerVibrate(pattern) {
+    if (!alertEnabled) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  function showCallAlertOverlay(title, desc) {
+    if (!$('call-alert-overlay')) return;
+    $('call-alert-title').textContent = title;
+    $('call-alert-desc').textContent = desc;
+    $('call-alert-overlay').classList.remove('hidden');
+  }
+
+  function sendBrowserNotification(title, body) {
+    if (!alertEnabled) return;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification(title, { body }); } catch (_) {}
+    }
+  }
+
+  function checkMyAlertStatus() {
+    const q = ($('inp-lookup').value || '').trim().toLowerCase();
+    if (!q) return;
+    const qDigits = q.replace(/\D/g, '');
+    const all = loadEntries();
+    const active = all.filter((x) => x.status === 'waiting' || x.status === 'called');
+    const matches = all.filter((x) => {
+      const pDigits = String(x.phone).replace(/\D/g, '');
+      return String(x.name).toLowerCase().includes(q) || (qDigits && pDigits.includes(qDigits));
+    });
+    matches.forEach((item) => {
+      const idx = active.findIndex((x) => x.id === item.id);
+      const ahead = idx >= 0 ? idx : 999;
+      const keyState = item.status + ':' + (item.pickupState || '');
+      const prev = lastAlertState[item.id];
+      if (!prev) {
+        lastAlertState[item.id] = { keyState, nearNotified: ahead <= 2 };
+        return;
+      }
+      if (prev.keyState !== keyState) {
+        if (item.status === 'called') {
+          playChime('call');
+          triggerVibrate([300, 150, 300, 150, 500]);
+          showCallAlertOverlay('🔔 지금 내 차례예요! (#' + String(item.num).padStart(2, '0') + ')', '5분 내로 호연관 3층 기술실(가정실 맞은편)로 오세요!');
+          sendBrowserNotification('PRISM 부스 입장 호출!', '#' + String(item.num).padStart(2, '0') + ' ' + item.name + '님, 지금 기술실로 와주세요!');
+        } else if (item.status === 'entered' && item.pickupState === 'ready') {
+          playChime('call');
+          triggerVibrate([300, 150, 300, 150, 500]);
+          showCallAlertOverlay('🛍️ 찹쌀떡 완성! 찾으러 오세요!', '#' + String(item.num).padStart(2, '0') + ' ' + item.name + '님 찹쌀떡이 시원하게 식었어요. 기술실로 와주세요!');
+          sendBrowserNotification('PRISM 찹쌀떡 수령 호출!', '시원하게 완성되었어요. 호연관 3층 기술실로 찾으러 오세요!');
+        }
+        prev.keyState = keyState;
+      }
+      if (item.status === 'waiting' && ahead <= 2 && !prev.nearNotified) {
+        prev.nearNotified = true;
+        playChime('near');
+        triggerVibrate([200, 100, 200]);
+        showToast('⏰ 곧 차례예요! 내 앞 ' + ahead + '팀 남았으니 기술실 근처로 오세요!');
+        sendBrowserNotification('PRISM 부스 순서 임박!', '내 앞 ' + ahead + '팀 남았어요. 곧 호출됩니다!');
+      }
+    });
+  }
+
+  $('btn-enable-alert').addEventListener('click', () => {
+    alertEnabled = !alertEnabled;
+    if (alertEnabled) {
+      unlockAudioAndAlerts();
+      playChime('near');
+      triggerVibrate([150, 80, 150]);
+      $('btn-enable-alert').textContent = '🔔 알림 켜짐';
+      $('btn-enable-alert').classList.add('pink');
+      $('alert-status-hint').textContent = '🔔 켜짐! 화면 열어두면 내 차례에 소리·진동이 울려요';
+      showToast('🔔 알림·진동이 켜졌어요!');
+    } else {
+      $('btn-enable-alert').textContent = '🔔 알림 켜기';
+      $('btn-enable-alert').classList.remove('pink');
+      $('alert-status-hint').textContent = '🔕 내 순서·수령 호출 시 소리/진동 알림 받기';
+      showToast('🔕 알림을 껐어요');
+    }
+  });
+
+  $('btn-close-call-alert').addEventListener('click', () => {
+    $('call-alert-overlay').classList.add('hidden');
+  });
+
   $('btn-reset-all-step1').addEventListener('click', () => {
     $('reset-confirm-box').classList.remove('hidden');
+    if ($('reset-confirm-input')) {
+      $('reset-confirm-input').value = '';
+      $('btn-reset-all-step2').disabled = true;
+      $('btn-reset-all-step2').style.opacity = '0.45';
+    }
   });
+  if ($('reset-confirm-input')) {
+    $('reset-confirm-input').addEventListener('input', () => {
+      const ok = $('reset-confirm-input').value.trim() === '초기화';
+      $('btn-reset-all-step2').disabled = !ok;
+      $('btn-reset-all-step2').style.opacity = ok ? '1' : '0.45';
+    });
+  }
   $('btn-reset-all-cancel').addEventListener('click', () => {
     $('reset-confirm-box').classList.add('hidden');
+    if ($('reset-confirm-input')) $('reset-confirm-input').value = '';
   });
   $('btn-reset-all-step2').addEventListener('click', () => {
     const toDel = [];
