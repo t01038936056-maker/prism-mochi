@@ -1331,6 +1331,83 @@ input[type="text"], input[type="tel"], input[type="password"] {
   const CFG_STAGE_KEY = 'prism_cfg_stage';
   const CHAT_PREFIX = 'prism_chat_';
   const ADMIN_PIN = '087922';
+  const FB_BASE = 'https://prism2-9e1ea-default-rtdb.asia-southeast1.firebasedatabase.app/prism';
+  let lastFbSnapshot = '';
+  let fbSyncInFlight = false;
+
+  function fbPut(path, val) {
+    try {
+      fetch(FB_BASE + '/' + path + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(val)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  function fbResetAll() {
+    try {
+      fetch(FB_BASE + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: { stage: { round: 1, step: 0 } } })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  async function syncFromFirebase(forceRender) {
+    if (fbSyncInFlight) return;
+    fbSyncInFlight = true;
+    try {
+      const res = await fetch(FB_BASE + '.json?t=' + Date.now());
+      if (!res.ok) return;
+      const text = await res.text();
+      if (text === lastFbSnapshot && !forceRender) return;
+      lastFbSnapshot = text;
+      const data = JSON.parse(text) || {};
+
+      const toDel = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX))) toDel.push(k);
+      }
+      toDel.forEach((k) => localStorage.removeItem(k));
+
+      if (data.entries && typeof data.entries === 'object') {
+        Object.keys(data.entries).forEach((id) => {
+          const item = data.entries[id];
+          if (item && item.id) localStorage.setItem(PREFIX + item.id, JSON.stringify(item));
+        });
+      }
+      if (data.chats && typeof data.chats === 'object') {
+        Object.keys(data.chats).forEach((id) => {
+          const th = data.chats[id];
+          if (th && th.entryId) localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
+        });
+      }
+      if (data.config && typeof data.config === 'object') {
+        if (data.config.gate) localStorage.setItem(CFG_GATE_KEY, data.config.gate);
+        if (data.config.limits) localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(data.config.limits));
+        if (data.config.stage) localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(data.config.stage));
+      }
+
+      refreshBadge();
+      refreshGate();
+      renderStageTrackers();
+      updateMochiHint();
+      if (!$('view-lookup').classList.contains('hidden')) {
+        if (($('inp-lookup').value || '').trim()) renderLookup();
+        renderChats();
+      }
+      if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
+        renderStaff();
+        renderChats();
+      }
+    } catch (e) {
+    } finally {
+      fbSyncInFlight = false;
+    }
+  }
   const OPEN_TS = new Date('2026-12-24T08:50:00+09:00').getTime();
   const BASE_START_MIN = 8 * 60 + 50;
   const BATCH_SIZE = 8;
@@ -1412,6 +1489,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   function saveEntry(entry) {
     localStorage.setItem(PREFIX + entry.id, JSON.stringify(entry));
+    fbPut('entries/' + entry.id, entry);
   }
 
   function formatMinToClock(totalMin) {
@@ -1746,6 +1824,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       muscat: Math.max(0, parseInt($('lim-ms').value || '0', 10))
     };
     localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(next));
+    fbPut('config/limits', next);
     updateMochiHint();
     renderStaff();
     showToast('맛별 재고 한도를 저장했어요');
@@ -1753,16 +1832,19 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   $('btn-mode-auto').addEventListener('click', () => {
     localStorage.setItem(CFG_GATE_KEY, 'auto');
+    fbPut('config/gate', 'auto');
     renderAdminControls(); refreshGate();
     showToast('목요일 09:00 자동 오픈으로 설정했어요');
   });
   $('btn-mode-open').addEventListener('click', () => {
     localStorage.setItem(CFG_GATE_KEY, 'open');
+    fbPut('config/gate', 'open');
     renderAdminControls(); refreshGate();
     showToast('지금 바로 접수를 열었어요');
   });
   $('btn-mode-closed').addEventListener('click', () => {
     localStorage.setItem(CFG_GATE_KEY, 'closed');
+    fbPut('config/gate', 'closed');
     renderAdminControls(); refreshGate();
     showToast('재료 소진 마감으로 전환했어요');
   });
@@ -1795,6 +1877,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   }
   function saveStage(st) {
     localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(st));
+    fbPut('config/stage', st);
     renderStageTrackers();
     renderAdminControls();
   }
@@ -2491,6 +2574,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   function saveThread(th) {
     th.updatedAt = Date.now();
     localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
+    fbPut('chats/' + th.entryId, th);
   }
 
   function renderChats() {
@@ -2707,9 +2791,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
     showToast('🔄 최신 상태로 새로고침했어요!');
   }
 
-  $('btn-refresh-top').addEventListener('click', refreshAll);
-  $('btn-lookup-refresh').addEventListener('click', refreshAll);
-  $('btn-admin-refresh').addEventListener('click', refreshAll);
+  function doManualRefresh() {
+    syncFromFirebase(true);
+    refreshAll();
+  }
+  $('btn-refresh-top').addEventListener('click', doManualRefresh);
+  $('btn-lookup-refresh').addEventListener('click', doManualRefresh);
+  $('btn-admin-refresh').addEventListener('click', doManualRefresh);
   $('btn-replay-curtain').addEventListener('click', playCurtain);
 
   $('btn-reset-all-step1').addEventListener('click', () => {
@@ -2728,6 +2816,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }
     toDel.forEach((k) => localStorage.removeItem(k));
     localStorage.setItem(CFG_STAGE_KEY, JSON.stringify({ round: 1, step: 0 }));
+    fbResetAll();
     activeChatEntryId = null;
     $('reset-confirm-box').classList.add('hidden');
     refreshAll();
@@ -2749,11 +2838,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
   renderStageTrackers();
   renderChats();
   playCurtain();
+  syncFromFirebase(true);
   window.addEventListener('storage', (e) => {
     if (e.key && e.key.startsWith(CHAT_PREFIX)) renderChats();
   });
 
   setInterval(() => {
+    syncFromFirebase(false);
     refreshGate();
     if (activeChatEntryId && !$('view-lookup').classList.contains('hidden')) {
       renderChats();
