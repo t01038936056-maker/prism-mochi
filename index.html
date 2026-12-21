@@ -955,7 +955,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       <div class="live-card">
         <div class="live-top">
           <span>🍡 현재 대기: <strong id="live-wait-cnt">0팀 (0명)</strong></span>
-          <span>🕒 지금 접수 시 예상 입장: <strong id="live-eta-time">오전 09:00</strong></span>
+          <span>🕒 입장 시간: <strong id="live-eta-time">관리자 확인 후 사이트 안내</strong></span>
         </div>
         <div class="prog-track"><div class="prog-fill" id="live-prog-fill"></div></div>
         <div class="live-sub" id="live-batch-sub">다음 입장 타임 (정원 8명) 자리가 여유 있어요!</div>
@@ -1098,9 +1098,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div>🚫 <strong>중복 참여 불가</strong>: 같은 전화번호로는 재신청할 수 없으며, <strong>일행 번호로 대신 신청하더라도 입장 시 도장 확인에서 이미 PRISM 도장이 있으면 참여할 수 없어요!</strong></div>
             <div>⏳ <strong>뒷번호 시간 마감 안내</strong>: <strong>재료가 남아 있더라도 부스 종료 시간(11:30)상 체험 진행이 어려울 경우 뒷번호 예약이 취소될 수 있습니다.</strong></div>
             <div>🪑 <strong>8명 정원 쪼개짐 안내</strong>: 앞 팀과 합쳐 8명이 넘으면(예: 5명+4명), <strong>남은 자리에 나눠 들어가거나 뒷순서 소수 팀이 먼저 입장 후 다음 타임에 함께 참여</strong>할 수 있어요! (단, <strong>남은 재고가 충분할 때만</strong> 다음 타임 이월 가능 · 재고 소진 시 순서대로 마감)</div>
+            <div>📢 <strong>공지·대기·문의는 이 사이트에서!</strong>: 대기번호 및 입장시간 안내는 이 사이트로 진행돼요! <strong>입장 10분 전에 전화는 드리지만, 세부 공지사항·시간 변경·관리자 톡 알림은 [🔍 내 대기 확인]에 본인 전화번호 뒤 4자리를 넣고 🔄 새로고침하면서 꼭 수시로 확인해 주세요!</strong></div>
             <label class="agree-label">
               <input type="checkbox" id="chk-agree" checked>
-              <span>입장 <strong>10분 전 호출</strong> 시 5분 내 호연관 3층 기술실(가정실 맞은편)로 이동하며, <strong>순서 미루기·중복 참여 불가·시간상 뒷번호 취소 가능성</strong>을 확인했어요. (문의: 내 대기 확인 → 💬 관리자 채팅)</span>
+              <span><strong>[🔍 내 대기 확인]에 뒷번호를 넣고 수시로 새로고침</strong>해 공지·입장시간·관리자 톡을 확인하며, <strong>10분 전 호출 시 5분 내 기술실 이동 · 순서 미루기/중복참여 불가 · 시간상 뒷번호 취소 가능성</strong>을 확인했어요.</span>
             </label>
           </div>
           <div class="error-msg" id="form-error" role="alert"></div>
@@ -1113,12 +1114,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <div style="font-size:15px;font-weight:700;color:var(--muted);">🎉 접수가 완료되었어요!</div>
         <div class="ticket-num" id="tk-num">#01</div>
         <div class="eta-highlight">
-          <div style="font-size:13px;font-weight:700;color:var(--muted);">예상 입장 시각 (호연관 3층 기술실 · 가정실 맞은편)</div>
-          <div class="eta-big" id="tk-eta">오전 09:00 ~ 09:15</div>
+          <div style="font-size:13px;font-weight:700;color:var(--muted);">입장 시간 안내 (호연관 3층 기술실 · 가정실 맞은편)</div>
+          <div class="eta-big" id="tk-eta">관리자 확인 후 안내 예정</div>
           <div id="tk-ahead" style="font-size:14px;font-weight:700;"></div>
         </div>
-        <div style="font-size:13.5px;font-weight:700;color:var(--pink);margin-bottom:8px;">
-          📞 언제든 <strong>🔍 내 대기 확인</strong> 탭에서 내 순서를 다시 볼 수 있어요!
+        <div style="font-size:13.5px;font-weight:700;color:var(--pink);margin-bottom:8px;line-height:1.45;">
+          📢 <strong>[🔍 내 대기 확인]</strong>에 내 전화번호 뒤 4자리를 넣고 <strong>🔄 새로고침</strong>을 수시로 눌러 주세요! 입장시간·세부공지·관리자 1:1 톡이 모두 여기로 뜹니다. (입장 10분 전 전화도 드려요)
         </div>
         <div class="ticket-summary" id="tk-summary"></div>
         <button type="button" class="submit-btn" id="btn-next-person">다음 사람 접수하기</button>
@@ -1246,36 +1247,17 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <button type="button" class="small-btn danger" id="btn-mode-closed">🔴 재료 소진 마감</button>
           </div>
         </div>
-
-        <div class="card" style="margin-bottom:0;">
-          <div style="font-family:'Jua',sans-serif;font-size:18px;">⏱️ 타임당 소요 시간 (8명 기준)</div>
-          <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">
-            예상 입장 시각이 자동으로 재계산돼요.
-          </div>
-          <div class="ctrl-row">
-            <button type="button" class="small-btn" data-mins="10">10분</button>
-            <button type="button" class="small-btn" data-mins="15">15분</button>
-            <button type="button" class="small-btn" data-mins="20">20분</button>
-            <button type="button" class="small-btn" data-mins="25">25분</button>
-          </div>
-        </div>
       </div>
 
-      <!-- Batch Macro Call Box -->
+      <!-- Batch Site Notice & Call Box -->
       <div class="batch-call-card">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">📢 다음 입장 조 (최대 8명) 일괄 호출</div>
+        <div style="font-family:'Jua',sans-serif;font-size:18px;">📢 다음 입장 조 (최대 8명) 사이트 일괄 공지 · 호출</div>
         <div style="font-size:13.5px;font-weight:600;margin:4px 0 8px;" id="batch-summary-text">
           현재 대기 중인 팀이 없어요.
         </div>
+        <input type="text" id="batch-notice-input" value="10분 뒤 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요!" placeholder="다음 조에게 일괄로 보낼 사이트 톡 내용 입력..." style="margin-bottom:8px;">
         <div class="ctrl-row">
-          <span style="font-size:13px;font-weight:700;">안내 시간:</span>
-          <button type="button" class="small-btn on" data-callmins="10">10분 뒤</button>
-          <button type="button" class="small-btn" data-callmins="5">5분 뒤</button>
-          <button type="button" class="small-btn" data-callmins="15">15분 뒤</button>
-        </div>
-        <div class="ctrl-row">
-          <a class="small-btn pink" href="prompt:PRISM 요거트 찹쌀떡 미니앱에서 다음 조 대기자들에게 입장 안내 전화 돌려줘" id="btn-pickle-call">📞 피클 AI로 다음 조 전화 돌리기</a>
-          <button type="button" class="small-btn" id="btn-batch-mark">✅ 다음 조 전체 호출·연락완료 처리</button>
+          <button type="button" class="small-btn pink" id="btn-batch-mark">📢 다음 조 일괄 호출 &amp; 사이트 톡 보내기</button>
         </div>
       </div>
 
@@ -1505,7 +1487,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       const curInBatch = activePeople % BATCH_SIZE;
       const pct = Math.min(100, Math.round((curInBatch / BATCH_SIZE) * 100));
       $('live-wait-cnt').textContent = active.length + '팀 (' + activePeople + '명)';
-      $('live-eta-time').textContent = eta.rangeClock;
+      $('live-eta-time').textContent = '관리자 확인 후 사이트 안내';
       $('live-prog-fill').style.width = pct + '%';
       $('live-batch-sub').textContent =
         eta.batchNo + '번째 타임 (' + curInBatch + '/' + BATCH_SIZE + '명 채워짐 · ' + (BATCH_SIZE - curInBatch) + '명 자리 남음)';
@@ -1646,7 +1628,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
         const etaBig = document.createElement('div');
         etaBig.className = 'eta-big';
-        etaBig.textContent = item.status === 'called' ? '지금 입장해 주세요!' : (item.customEta || eta.rangeClock);
+        etaBig.textContent = item.status === 'called'
+          ? '지금 입장해 주세요!'
+          : (item.customEta ? item.customEta : '관리자 확인 후 안내 예정');
 
         const aheadEl = document.createElement('div');
         aheadEl.style.fontSize = '14px';
@@ -1986,7 +1970,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const eta = computeETAForAheadPeople(aheadPeople);
 
     $('tk-num').textContent = '#' + String(saved.num).padStart(2, '0');
-    $('tk-eta').textContent = eta.rangeClock;
+    $('tk-eta').textContent = '관리자 확인 후 안내 예정';
     $('tk-ahead').textContent = aheadList.length === 0
       ? '바로 첫 순서예요! (' + eta.batchNo + '번째 타임)'
       : '내 앞 대기 ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
@@ -2100,9 +2084,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const waitingOnly = all.filter((x) => x.status === 'waiting');
     const { batch } = getNextBatch(waitingOnly);
     if (batch.length === 0) { showToast('호출할 대기 팀이 없어요'); return; }
-    batch.forEach((item) => { item.status = 'called'; saveEntry(item); });
+    const noticeTxt = ($('batch-notice-input') && $('batch-notice-input').value.trim()) || '10분 뒤 호연관 3층 기술실로 입장해 주세요!';
+    batch.forEach((item) => {
+      item.status = 'called';
+      saveEntry(item);
+      const pDigits = String(item.phone).replace(/\D/g, '');
+      const th = getThread(item.id, {
+        sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
+        last4: pDigits.slice(-4)
+      });
+      th.closed = false;
+      th.messages.push({ from: 'admin', text: noticeTxt, readByStudent: false, ts: Date.now() });
+      saveThread(th);
+    });
     renderStaff();
-    showToast(batch.length + '팀을 연락완료로 처리했어요');
+    renderChats();
+    showToast(batch.length + '팀 일괄 호출 + 사이트 톡을 보냈어요!');
   });
 
   function renderStaff() {
@@ -2204,10 +2201,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
         title.appendChild(spPill);
       }
 
-      if (etaMap[item.id] || item.customEta) {
+      if (item.customEta) {
         const etaPill = document.createElement('span');
         etaPill.className = 'q-eta-pill';
-        etaPill.textContent = item.customEta ? '🕒 ' + item.customEta : (etaMap[item.id].batchNo + '타임 · ' + etaMap[item.id].startClock + '경');
+        etaPill.textContent = '🕒 ' + item.customEta;
         title.appendChild(etaPill);
       }
 
