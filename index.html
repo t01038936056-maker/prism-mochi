@@ -1812,6 +1812,27 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }
 
     matches.forEach((item) => {
+      if (item.pulledNotice && (item.status === 'waiting' || item.status === 'called')) {
+        const pulledBanner = document.createElement('div');
+        pulledBanner.style.cssText = 'position:sticky;top:8px;z-index:45;margin-bottom:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#FFF0F6 0%,#FFF8DC 100%);border:2.5px solid var(--pink);box-shadow:0 8px 22px rgba(255,77,141,0.22);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
+        const pMsg = document.createElement('div');
+        pMsg.style.cssText = 'font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.45;';
+        pMsg.innerHTML = '⚡ <span style="color:var(--pink);">앞 팀이 순서를 미뤄서 내 순서가 당겨졌어요!</span> (#' + String(item.pulledNotice.fromNum).padStart(2, '0') + ' → #' + String(item.num).padStart(2, '0') + ')<br><span style="font-size:12.5px;color:var(--muted);">곧 차례가 올 수 있으니 기술실 근처에서 준비해 주세요!</span>';
+        const ackBtn = document.createElement('button');
+        ackBtn.type = 'button';
+        ackBtn.className = 'small-btn pink';
+        ackBtn.style.cssText = 'min-height:38px;flex-shrink:0;';
+        ackBtn.textContent = '✅ 확인했어요';
+        ackBtn.addEventListener('click', () => {
+          delete item.pulledNotice;
+          saveEntry(item);
+          renderLookup();
+          showToast('✅ 순서 당겨짐 알림을 확인했어요!');
+        });
+        pulledBanner.append(pMsg, ackBtn);
+        container.appendChild(pulledBanner);
+      }
+
       const card = document.createElement('div');
       card.className = 'card ticket-card';
 
@@ -1972,6 +1993,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
             item.status = 'waiting';
             item.postponed = true;
             delete item.calledAt;
+            for (let i = idx + 1; i <= idx + actualSteps; i++) {
+              const pulled = waitingList[i];
+              if (!pulled) continue;
+              pulled.pulledNotice = {
+                fromNum: pulled.num,
+                toNum: Math.max(1, pulled.num - 1),
+                ts: Date.now()
+              };
+              saveEntry(pulled);
+            }
             saveEntry(item);
             renderLookup();
             renderStaff();
