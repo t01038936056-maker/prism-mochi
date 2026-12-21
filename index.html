@@ -1656,8 +1656,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
     else if (mode === 'open') isOpen = true;
     else isOpen = now >= OPEN_TS;
 
-    $('gate-view').classList.toggle('hidden', isOpen);
-    $('signup-open-area').classList.toggle('hidden', !isOpen);
+    const ticketVisible = !$('ticket-view').classList.contains('hidden');
+    $('gate-view').classList.toggle('hidden', isOpen || ticketVisible);
+    $('signup-open-area').classList.toggle('hidden', !isOpen && !ticketVisible);
 
     if (!isOpen) {
       if (mode === 'closed' || isSoldOut) {
@@ -2274,15 +2275,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
       if (cel) {
         $('celebrate-num').textContent = '#' + String(saved.num).padStart(2, '0');
         cel.classList.remove('hidden', 'fade-out');
-        launchConfetti(42);
+        void cel.offsetWidth;
+        launchConfetti(50);
         setTimeout(() => {
           cel.classList.add('fade-out');
           setTimeout(() => {
             cel.classList.add('hidden');
             cel.classList.remove('fade-out');
             $('ticket-view').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 320);
-        }, 1050);
+          }, 380);
+        }, 1550);
       }
     } finally {
       if (submitBtn) {
