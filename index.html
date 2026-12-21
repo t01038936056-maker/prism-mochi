@@ -1142,16 +1142,30 @@ input[type="text"], input[type="tel"], input[type="password"] {
     </div>
     <div id="lookup-results"></div>
 
-    <!-- Student <-> Admin Q&A Chat -->
+    <!-- Student <-> Admin 1:1 KakaoTalk-style Chat -->
     <div class="card" id="student-chat-card">
-      <h2 class="sec-title">💬 관리자 실시간 문의 채팅</h2>
-      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;">
-        전화번호 없이 여기로 질문하면 PRISM 스태프가 바로 답변해 드려요!
-      </div>
-      <div id="student-chat-list" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin-bottom:10px;padding:6px 2px;"></div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <input type="text" id="chat-sender" placeholder="이름 또는 대기번호 (예: #03 홍길동)" maxlength="24">
+      <h2 class="sec-title">💬 관리자 1:1 문의 채팅</h2>
+      <div id="chat-auth-box">
+        <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px;">
+          예약 접수 시 입력한 <strong>전화번호 뒤 4자리</strong>를 입력하면 1:1 채팅이 열려요!
+        </div>
         <div style="display:flex;gap:8px;">
+          <input type="text" id="chat-last4" inputmode="numeric" maxlength="4" placeholder="전화번호 뒤 4자리 (예: 6052)" autocomplete="off">
+          <button type="button" class="small-btn pink" id="btn-chat-auth" style="min-width:86px;justify-content:center;">채팅 시작</button>
+        </div>
+        <div class="error-msg" id="chat-auth-err"></div>
+      </div>
+
+      <div id="chat-room-box" class="hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span id="chat-room-title" style="font-size:13.5px;font-weight:800;color:var(--pink);"></span>
+          <button type="button" class="small-btn" id="btn-chat-logout" style="min-height:32px;padding:0 10px;font-size:12px;">다른 번호로</button>
+        </div>
+        <div id="student-chat-list" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;margin-bottom:10px;padding:8px;background:var(--bg);border:1.5px solid var(--border);border-radius:14px;"></div>
+        <div id="chat-closed-notice" class="hidden" style="text-align:center;font-size:13px;font-weight:800;color:var(--muted);padding:8px;background:var(--surface-soft);border-radius:10px;margin-bottom:6px;">
+          🔒 관리자가 채팅을 종료했습니다.
+        </div>
+        <div style="display:flex;gap:8px;" id="chat-input-row">
           <input type="text" id="chat-msg" placeholder="문의할 내용을 입력해 주세요" maxlength="160">
           <button type="button" class="small-btn pink" id="btn-chat-send" style="min-width:74px;justify-content:center;">전송</button>
         </div>
@@ -1444,8 +1458,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
         $('gate-countdown').textContent = '접수 마감';
       } else {
         $('gate-emoji').textContent = '⏰';
-        $('gate-title').textContent = '12월 24일(목) 오전 9시에 접수가 열려요!';
-        $('gate-desc').textContent = '제37회 새나무제 당일 오전 9시부터 선착순 접수를 시작합니다.';
+        $('gate-title').textContent = '12월 24일(목) 오전 8시 50분에 예약이 열려요!';
+        $('gate-desc').textContent = '제37회 새나무제 당일 오전 8시 50분부터 선착순 사전 예약을 시작합니다.';
         const diff = Math.max(0, OPEN_TS - now);
         const days = Math.floor(diff / 86400000);
         const hrs = Math.floor((diff % 86400000) / 3600000);
@@ -2255,6 +2269,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }, 220);
   }
 
+  let activeChatEntryId = null;
+
   function loadChats() {
     const list = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -2262,109 +2278,217 @@ input[type="text"], input[type="tel"], input[type="password"] {
       if (k && k.startsWith(CHAT_PREFIX)) {
         try {
           const item = JSON.parse(localStorage.getItem(k));
-          if (item && item.id) list.push(item);
+          if (item && item.entryId) list.push(item);
         } catch (e) {}
       }
     }
-    list.sort((a, b) => a.createdAt - b.createdAt);
+    list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     return list;
   }
 
-  function saveChat(chat) {
-    localStorage.setItem(CHAT_PREFIX + chat.id, JSON.stringify(chat));
+  function getThread(entryId, fallbackMeta) {
+    try {
+      const raw = localStorage.getItem(CHAT_PREFIX + entryId);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return {
+      entryId: entryId,
+      sender: fallbackMeta ? fallbackMeta.sender : '예약자',
+      last4: fallbackMeta ? fallbackMeta.last4 : '',
+      closed: false,
+      adminTypingAt: 0,
+      updatedAt: Date.now(),
+      messages: []
+    };
+  }
+
+  function saveThread(th) {
+    th.updatedAt = Date.now();
+    localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
   }
 
   function renderChats() {
-    const chats = loadChats();
-    const sBox = $('student-chat-list');
-    if (sBox) {
-      sBox.textContent = '';
-      if (chats.length === 0) {
-        const em = document.createElement('div');
-        em.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:12px 0;';
-        em.textContent = '아직 문의가 없어요. 궁금한 점을 편하게 남겨 주세요!';
-        sBox.appendChild(em);
-      } else {
-        chats.forEach((c) => {
-          const row = document.createElement('div');
-          row.style.cssText = 'background:var(--surface-soft);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;font-size:13.5px;';
-          const head = document.createElement('div');
-          head.style.cssText = 'font-weight:800;font-size:12px;color:var(--muted);margin-bottom:2px;';
-          head.textContent = c.sender + ' · ' + formatTime(c.createdAt);
-          const body = document.createElement('div');
-          body.style.fontWeight = '700';
-          body.textContent = c.text;
-          row.append(head, body);
-          if (c.reply) {
-            const rep = document.createElement('div');
-            rep.style.cssText = 'margin-top:6px;padding:6px 9px;border-radius:10px;background:var(--pink-soft);border:1.5px solid var(--border);font-size:13px;font-weight:700;';
-            rep.textContent = '🛡️ 관리자 답변: ' + c.reply;
-            row.appendChild(rep);
-          }
-          sBox.appendChild(row);
-        });
+    const authBox = $('chat-auth-box');
+    const roomBox = $('chat-room-box');
+    if (authBox && roomBox) {
+      authBox.classList.toggle('hidden', !!activeChatEntryId);
+      roomBox.classList.toggle('hidden', !activeChatEntryId);
+      if (activeChatEntryId) {
+        const th = getThread(activeChatEntryId);
+        $('chat-room-title').textContent = '💬 ' + th.sender + '님 1:1 문의방';
+        $('chat-closed-notice').classList.toggle('hidden', !th.closed);
+        $('chat-input-row').classList.toggle('hidden', !!th.closed);
+
+        const sBox = $('student-chat-list');
+        sBox.textContent = '';
+        if (th.messages.length === 0) {
+          const em = document.createElement('div');
+          em.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:18px 0;';
+          em.textContent = '메시지를 보내면 PRISM 관리자가 확인 후 답변드려요!';
+          sBox.appendChild(em);
+        } else {
+          th.messages.forEach((m) => {
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'display:flex;align-items:flex-end;gap:5px;' + (m.from === 'student' ? 'justify-content:flex-end;' : 'justify-content:flex-start;');
+            if (m.from === 'student' && !m.readByAdmin) {
+              const one = document.createElement('span');
+              one.style.cssText = 'font-size:11.5px;font-weight:900;color:#F59E0B;';
+              one.textContent = '1';
+              wrap.appendChild(one);
+            }
+            const bbl = document.createElement('div');
+            bbl.style.cssText = m.from === 'student'
+              ? 'max-width:78%;background:var(--pink);color:#FFF;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:13.5px;font-weight:700;'
+              : 'max-width:78%;background:var(--surface);color:var(--ink);border:1.5px solid var(--border);padding:8px 12px;border-radius:14px 14px 14px 4px;font-size:13.5px;font-weight:700;';
+            bbl.textContent = (m.from === 'admin' ? '🛡️ ' : '') + m.text;
+            wrap.appendChild(bbl);
+            sBox.appendChild(wrap);
+          });
+        }
+        if (!th.closed && th.adminTypingAt && Date.now() - th.adminTypingAt < 6000) {
+          const typ = document.createElement('div');
+          typ.style.cssText = 'display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--border);padding:6px 12px;border-radius:14px;width:fit-content;font-size:13px;font-weight:800;color:var(--pink);';
+          typ.textContent = '🛡️ ••• 관리자가 입력 중';
+          sBox.appendChild(typ);
+        }
+        if (th.closed) {
+          const endDiv = document.createElement('div');
+          endDiv.style.cssText = 'text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:6px 0;';
+          endDiv.textContent = '── 관리자가 채팅을 종료했습니다 ──';
+          sBox.appendChild(endDiv);
+        }
         sBox.scrollTop = sBox.scrollHeight;
       }
     }
 
     const aBox = $('admin-chat-list');
     if (aBox) {
+      const threads = loadChats();
       aBox.textContent = '';
-      if (chats.length === 0) {
+      if (threads.length === 0) {
         const em = document.createElement('div');
         em.className = 'empty-box';
-        em.textContent = '들어온 문의 채팅이 아직 없어요.';
+        em.textContent = '들어온 1:1 문의 채팅이 아직 없어요.';
         aBox.appendChild(em);
       } else {
-        chats.slice().reverse().forEach((c) => {
-          const item = document.createElement('div');
-          item.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
-          const meta = document.createElement('div');
-          meta.style.cssText = 'font-size:12px;font-weight:800;color:var(--muted);margin-bottom:3px;';
-          meta.textContent = c.sender + ' · ' + formatTime(c.createdAt);
-          const q = document.createElement('div');
-          q.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:8px;';
-          q.textContent = c.text;
+        threads.forEach((th) => {
+          const unread = th.messages.filter((m) => m.from === 'student' && !m.readByAdmin).length;
+          const card = document.createElement('div');
+          card.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
+
+          const head = document.createElement('div');
+          head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;';
+          const title = document.createElement('span');
+          title.style.cssText = 'font-size:13.5px;font-weight:800;';
+          title.textContent = '💬 ' + th.sender + (unread > 0 ? ' (안읽음 ' + unread + ')' : '') + (th.closed ? ' [종료됨]' : '');
+
+          const ctrl = document.createElement('div');
+          ctrl.style.cssText = 'display:flex;gap:5px;';
+          if (unread > 0) {
+            const readBtn = document.createElement('button');
+            readBtn.type = 'button';
+            readBtn.className = 'small-btn';
+            readBtn.style.cssText = 'min-height:30px;padding:0 8px;font-size:12px;';
+            readBtn.textContent = '👁️ 읽음(1 사라짐)';
+            readBtn.addEventListener('click', () => {
+              th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
+              saveThread(th);
+              renderChats();
+            });
+            ctrl.appendChild(readBtn);
+          }
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.className = 'small-btn ' + (th.closed ? '' : 'danger');
+          closeBtn.style.cssText = 'min-height:30px;padding:0 8px;font-size:12px;';
+          closeBtn.textContent = th.closed ? '🔓 다시 열기' : '🔒 채팅 종료';
+          closeBtn.addEventListener('click', () => {
+            th.closed = !th.closed;
+            th.adminTypingAt = 0;
+            saveThread(th);
+            renderChats();
+            showToast(th.closed ? '채팅을 종료했어요' : '채팅을 다시 열었어요');
+          });
+          ctrl.appendChild(closeBtn);
+          head.append(title, ctrl);
+
+          const msgLog = document.createElement('div');
+          msgLog.style.cssText = 'display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;margin-bottom:8px;padding:6px;background:var(--bg);border-radius:10px;border:1.5px solid var(--border);';
+          th.messages.forEach((m) => {
+            const line = document.createElement('div');
+            line.style.cssText = 'font-size:12.5px;font-weight:700;' + (m.from === 'admin' ? 'color:var(--pink);' : '');
+            line.textContent = (m.from === 'admin' ? '🛡️ 관리자: ' : '👤 학생: ') + m.text + (m.from === 'student' && !m.readByAdmin ? ' [안읽음]' : '');
+            msgLog.appendChild(line);
+          });
+
           const rRow = document.createElement('div');
           rRow.style.cssText = 'display:flex;gap:6px;';
           const rInp = document.createElement('input');
           rInp.type = 'text';
-          rInp.placeholder = '관리자 답변 입력...';
-          rInp.value = c.reply || '';
+          rInp.placeholder = '답변 입력 시 학생 화면에 ••• 표시...';
           rInp.style.cssText = 'min-height:36px;padding:5px 10px;font-size:13px;';
+          rInp.addEventListener('input', () => {
+            th.adminTypingAt = Date.now();
+            saveThread(th);
+          });
           const rBtn = document.createElement('button');
           rBtn.type = 'button';
           rBtn.className = 'small-btn pink';
           rBtn.style.minHeight = '36px';
-          rBtn.textContent = c.reply ? '답변 수정' : '답변 달기';
+          rBtn.textContent = '답변 전송';
           rBtn.addEventListener('click', () => {
-            c.reply = rInp.value.trim();
-            saveChat(c);
+            const txt = rInp.value.trim();
+            if (!txt) return;
+            th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
+            th.messages.push({ from: 'admin', text: txt, ts: Date.now() });
+            th.adminTypingAt = 0;
+            saveThread(th);
             renderChats();
-            showToast('문의 답변을 저장했어요!');
+            showToast('답변을 보냈어요!');
           });
           rRow.append(rInp, rBtn);
-          item.append(meta, q, rRow);
-          aBox.appendChild(item);
+          card.append(head, msgLog, rRow);
+          aBox.appendChild(card);
         });
       }
     }
   }
 
+  $('btn-chat-auth').addEventListener('click', () => {
+    const last4 = $('chat-last4').value.replace(/\D/g, '').slice(-4);
+    const err = $('chat-auth-err');
+    if (last4.length !== 4) {
+      err.textContent = '전화번호 뒤 4자리를 정확히 입력해 주세요.';
+      return;
+    }
+    const found = loadEntries().find((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '').endsWith(last4));
+    if (!found) {
+      err.textContent = '예약된 전화번호 뒤 4자리를 찾을 수 없어요. 먼저 접수해 주세요!';
+      return;
+    }
+    err.textContent = '';
+    activeChatEntryId = found.id;
+    const th = getThread(found.id, { sender: '#' + String(found.num).padStart(2, '0') + ' ' + found.name, last4: last4 });
+    saveThread(th);
+    renderChats();
+  });
+
+  $('btn-chat-logout').addEventListener('click', () => {
+    activeChatEntryId = null;
+    $('chat-last4').value = '';
+    renderChats();
+  });
+
   $('btn-chat-send').addEventListener('click', () => {
-    const sender = ($('chat-sender').value.trim() || '익명 학생');
+    if (!activeChatEntryId) return;
     const text = $('chat-msg').value.trim();
     if (!text) { showToast('문의 내용을 입력해 주세요'); return; }
-    saveChat({
-      id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
-      sender: sender,
-      text: text,
-      reply: '',
-      createdAt: Date.now()
-    });
+    const th = getThread(activeChatEntryId);
+    if (th.closed) { showToast('종료된 채팅이에요'); return; }
+    th.messages.push({ from: 'student', text: text, readByAdmin: false, ts: Date.now() });
+    saveThread(th);
     $('chat-msg').value = '';
     renderChats();
-    showToast('💬 관리자에게 문의를 남겼어요!');
   });
 
   function refreshAll() {
