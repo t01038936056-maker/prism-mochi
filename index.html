@@ -1159,11 +1159,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
       <div id="chat-room-box" class="hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <span id="chat-room-title" style="font-size:13.5px;font-weight:800;color:var(--pink);"></span>
-          <button type="button" class="small-btn" id="btn-chat-logout" style="min-height:32px;padding:0 10px;font-size:12px;">다른 번호로</button>
+          <button type="button" class="small-btn" id="btn-chat-logout" style="min-height:32px;padding:0 10px;font-size:12px;">↩ 처음 화면으로</button>
         </div>
         <div id="student-chat-list" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;margin-bottom:10px;padding:8px;background:var(--bg);border:1.5px solid var(--border);border-radius:14px;"></div>
-        <div id="chat-closed-notice" class="hidden" style="text-align:center;font-size:13px;font-weight:800;color:var(--muted);padding:8px;background:var(--surface-soft);border-radius:10px;margin-bottom:6px;">
-          🔒 관리자가 채팅을 종료했습니다.
+        <div id="chat-closed-notice" class="hidden" style="text-align:center;font-size:13px;font-weight:800;color:var(--muted);padding:10px;background:var(--surface-soft);border-radius:10px;margin-bottom:6px;">
+          <div>🔒 관리자가 채팅을 종료했습니다.</div>
+          <button type="button" class="small-btn pink" id="btn-chat-back-home" style="margin-top:8px;min-height:34px;font-size:12.5px;">↩ 처음 화면으로 돌아가기</button>
         </div>
         <div style="display:flex;gap:8px;" id="chat-input-row">
           <input type="text" id="chat-msg" placeholder="문의할 내용을 입력해 주세요" maxlength="160">
@@ -2363,12 +2364,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
     const aBox = $('admin-chat-list');
     if (aBox) {
-      const threads = loadChats();
+      const threads = loadChats().filter((th) => !th.closed);
       aBox.textContent = '';
       if (threads.length === 0) {
         const em = document.createElement('div');
         em.className = 'empty-box';
-        em.textContent = '들어온 1:1 문의 채팅이 아직 없어요.';
+        em.textContent = '진행 중인 1:1 문의 채팅이 없어요.';
         aBox.appendChild(em);
       } else {
         threads.forEach((th) => {
@@ -2466,15 +2467,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
     err.textContent = '';
     activeChatEntryId = found.id;
     const th = getThread(found.id, { sender: '#' + String(found.num).padStart(2, '0') + ' ' + found.name, last4: last4 });
+    if (th.closed) {
+      th.closed = false;
+      th.messages = [];
+    }
     saveThread(th);
     renderChats();
   });
 
-  $('btn-chat-logout').addEventListener('click', () => {
+  function resetChatToHome() {
     activeChatEntryId = null;
     $('chat-last4').value = '';
     renderChats();
-  });
+  }
+
+  $('btn-chat-logout').addEventListener('click', resetChatToHome);
+  $('btn-chat-back-home').addEventListener('click', resetChatToHome);
 
   $('btn-chat-send').addEventListener('click', () => {
     if (!activeChatEntryId) return;
