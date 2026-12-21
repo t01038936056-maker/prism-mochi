@@ -1210,7 +1210,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         </div>
         <div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);">
           <strong>4️⃣ 꼬집어 닫고 포장 → 냉장고에 식히기!</strong><br>
-          만두 빚듯 끝을 꾹꾹 오므려 전분 살짝 묻히고, 랩으로 싸서 이름 스티커 붙인 뒤 냉장고에 넣어요! (20~30분 식힌 뒤 <strong>수령 호출 알림/전화</strong> 받으면 기술실로 찾으러 오세요 🧊)
+          만두 빚듯 끝을 꾹꾹 오므려 전분 살짝 묻히고, 랩으로 싸서 <strong>이름 + #대기번호</strong> 스티커 붙인 뒤 냉장고에 넣어요! (20~30분 식힌 뒤 <strong>수령 호출 알림/전화</strong> 받으면 기술실로 찾으러 오세요 🧊)
         </div>
         <div style="padding:8px 11px;border-radius:10px;background:var(--danger-soft);border:1.5px solid var(--danger);font-size:12.5px;font-weight:700;color:var(--danger);">
           ⚠️ 알레르기(유제품·과일) 있으면 꼭 미리 말씀해 주시고, 입장 시 PRISM 도장이 이미 있으면 참여가 어려워요!
@@ -1364,12 +1364,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
         </div>
       </div>
 
+      <input type="text" id="admin-search-input" placeholder="🔍 이름 · 학반 · #번호 · 뒷번호 빠른 검색..." style="margin-bottom:8px;">
+
       <div class="filter-row">
         <button type="button" class="filter-chip active" data-filter="active">대기·호출</button>
         <button type="button" class="filter-chip" data-filter="all">전체</button>
         <button type="button" class="filter-chip" data-filter="entered">입장완료</button>
         <button type="button" class="filter-chip" data-filter="canceled">취소</button>
         <a class="export-link" id="btn-export" download="prism-mochi-queue.csv" href="#">CSV 저장</a>
+      </div>
+
+      <div class="filter-row hidden" id="entered-subfilters" style="margin-top:-2px;">
+        <button type="button" class="filter-chip active" data-pickup-filter="all">전체</button>
+        <button type="button" class="filter-chip" data-pickup-filter="making">🧑‍🍳 체험중</button>
+        <button type="button" class="filter-chip" data-pickup-filter="chilling">🧊 냉장중</button>
+        <button type="button" class="filter-chip" data-pickup-filter="ready">🛍️ 수령대기</button>
+        <button type="button" class="filter-chip" data-pickup-filter="picked_up">✔️ 완료</button>
       </div>
 
       <div class="queue-list" id="queue-list"></div>
@@ -1411,7 +1421,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
     </div>
   </section>
-  <footer style="text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:20px;opacity:0.78;">
+  <footer id="site-footer" style="text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:20px;opacity:0.78;cursor:pointer;user-select:none;">
     © PRISM 사회과학융합부 All Rights Reserved
   </footer>
 </div>
@@ -1540,6 +1550,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
   let splitPref = 'split';
   let qty = { blueberry: 0, mango: 0, muscat: 0 };
   let currentFilter = 'active';
+  let currentPickupFilter = 'all';
+  let adminSearchQuery = '';
   let cancelConfirmId = null;
   let callAheadMins = 10;
   let adminUnlocked = false;
@@ -2339,9 +2351,28 @@ input[type="text"], input[type="tel"], input[type="password"] {
       document.querySelectorAll('[data-filter]').forEach((b) => {
         b.classList.toggle('active', b.dataset.filter === currentFilter);
       });
+      const subRow = $('entered-subfilters');
+      if (subRow) subRow.classList.toggle('hidden', currentFilter !== 'entered');
       renderStaff();
     });
   });
+
+  document.querySelectorAll('[data-pickup-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentPickupFilter = btn.dataset.pickupFilter;
+      document.querySelectorAll('[data-pickup-filter]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.pickupFilter === currentPickupFilter);
+      });
+      renderStaff();
+    });
+  });
+
+  if ($('admin-search-input')) {
+    $('admin-search-input').addEventListener('input', (e) => {
+      adminSearchQuery = (e.target.value || '').trim().toLowerCase();
+      renderStaff();
+    });
+  }
 
   function refreshBadge() {
     const all = loadEntries();
@@ -2411,6 +2442,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const noticeTxt = ($('batch-notice-input') && $('batch-notice-input').value.trim()) || '10분 뒤 호연관 3층 기술실로 입장해 주세요!';
     batch.forEach((item) => {
       item.status = 'called';
+      item.calledAt = Date.now();
       saveEntry(item);
       const pDigits = String(item.phone).replace(/\D/g, '');
       const th = getThread(item.id, {
@@ -2476,12 +2508,32 @@ input[type="text"], input[type="tel"], input[type="password"] {
       cumPeople += (x.people || 0);
     });
 
-    const filtered = all.filter((x) => {
-      if (currentFilter === 'active') return x.status === 'waiting' || x.status === 'called';
-      if (currentFilter === 'entered') return x.status === 'entered';
-      if (currentFilter === 'canceled') return x.status === 'canceled';
+    const q = adminSearchQuery;
+    let filtered = all.filter((x) => {
+      if (currentFilter === 'active' && !(x.status === 'waiting' || x.status === 'called')) return false;
+      if (currentFilter === 'entered') {
+        if (x.status !== 'entered') return false;
+        const ps = x.pickupState || 'making';
+        if (currentPickupFilter !== 'all' && ps !== currentPickupFilter) return false;
+      }
+      if (currentFilter === 'canceled' && x.status !== 'canceled') return false;
+      if (q) {
+        const numStr = '#' + String(x.num).padStart(2, '0');
+        const hay = [x.name, x.classInfo, x.phone, numStr, String(x.num)].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
+
+    if (currentFilter === 'entered' && currentPickupFilter === 'all') {
+      const order = { ready: 0, chilling: 1, making: 2, picked_up: 3 };
+      filtered = filtered.slice().sort((a, b) => {
+        const oa = order[a.pickupState || 'making'] ?? 2;
+        const ob = order[b.pickupState || 'making'] ?? 2;
+        if (oa !== ob) return oa - ob;
+        return a.num - b.num;
+      });
+    }
 
     const container = $('queue-list');
     container.textContent = '';
@@ -2535,7 +2587,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
       const st = statusInfo(item.status);
       const badge = document.createElement('span');
       badge.className = 'status-badge ' + st.cls;
-      badge.textContent = st.text;
+      if (item.status === 'called' && item.calledAt) {
+        const elapsedMin = Math.floor((Date.now() - item.calledAt) / 60000);
+        badge.textContent = st.text + ' (' + elapsedMin + '분 경과)';
+        if (elapsedMin >= 5) {
+          badge.style.background = 'var(--danger-soft)';
+          badge.style.color = 'var(--danger)';
+        }
+      } else {
+        badge.textContent = st.text;
+      }
 
       top.append(title, badge);
 
@@ -2591,6 +2652,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         callBtn.textContent = '📞 연락완료 처리';
         callBtn.addEventListener('click', () => {
           item.status = 'called';
+          item.calledAt = Date.now();
           saveEntry(item);
           renderStaff();
         });
@@ -3296,14 +3358,64 @@ input[type="text"], input[type="tel"], input[type="password"] {
     showToast('🗑️ 테스트 데이터를 전부 초기화했어요!');
   });
 
-  document.querySelectorAll('[data-mochi]').forEach((el) => {
+  const mascotQuotes = [
+    '🫐 모몽가: "내가 제일 귀엽지?! 블루베리 골라줘! 🫐😤"',
+    '🥭 우사기: "야하!! 우라!! 망고 찹쌀떡 최고!! 🥭⚡"',
+    '🍇 치이카와: "으아앙 너무 좋아! 샤머 먹자 🍇✨"'
+  ];
+  const mascotTapCounts = [0, 0, 0];
+  document.querySelectorAll('[data-mochi]').forEach((el, idx) => {
     el.addEventListener('click', () => {
       el.classList.remove('super-hop');
       void el.offsetWidth;
       el.classList.add('super-hop');
-      launchConfetti(5);
+      mascotTapCounts[idx] = (mascotTapCounts[idx] || 0) + 1;
+      if (mascotTapCounts[idx] % 5 === 0) {
+        launchConfetti(22);
+        showToast(mascotQuotes[idx] || '🍡 찹쌀떡 요정 등장!');
+      } else {
+        launchConfetti(5);
+      }
     });
   });
+
+  // Easter Egg: Hero 5 taps & Footer 3 taps
+  let heroTapCount = 0;
+  let heroTapTimer = null;
+  const heroTopEl = document.querySelector('.hero-top');
+  if (heroTopEl) {
+    heroTopEl.style.cursor = 'pointer';
+    heroTopEl.addEventListener('click', () => {
+      heroTapCount += 1;
+      clearTimeout(heroTapTimer);
+      heroTapTimer = setTimeout(() => { heroTapCount = 0; }, 1800);
+      if (heroTapCount >= 5) {
+        heroTapCount = 0;
+        launchConfetti(36);
+        document.querySelectorAll('[data-mochi]').forEach((m) => {
+          m.classList.remove('super-hop');
+          void m.offsetWidth;
+          m.classList.add('super-hop');
+        });
+        showToast('🌈 PRISM 비밀 요원 발견! 오늘 찹쌀떡 완판 각이에요 🍡✨');
+      }
+    });
+  }
+
+  let footerTapCount = 0;
+  let footerTapTimer = null;
+  if ($('site-footer')) {
+    $('site-footer').addEventListener('click', () => {
+      footerTapCount += 1;
+      clearTimeout(footerTapTimer);
+      footerTapTimer = setTimeout(() => { footerTapCount = 0; }, 1500);
+      if (footerTapCount >= 3) {
+        footerTapCount = 0;
+        launchConfetti(14);
+        showToast('🤫 제작 비하인드: 12월 24일 기술실에서 20418 & 피클이 밤새 빚은 사이트예요 🍡');
+      }
+    });
+  }
 
   updatePeopleUI();
   refreshBadge();
