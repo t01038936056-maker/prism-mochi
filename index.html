@@ -2101,97 +2101,144 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   $('inp-phone').addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
 
-  $('signup-form').addEventListener('submit', (e) => {
+  $('signup-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('form-error');
+    const submitBtn = $('signup-form').querySelector('button[type="submit"]');
+    const origBtnText = submitBtn ? submitBtn.textContent : '';
     const name = $('inp-name').value.trim();
     const classInfo = $('inp-class').value.trim();
     const phone = $('inp-phone').value.trim();
     const digits = phone.replace(/\D/g, '');
     const totalMochi = qty.blueberry + qty.mango + qty.muscat;
-    const st = getStockStatus();
 
     if (!name) { err.textContent = '이름을 입력해 주세요.'; $('inp-name').focus(); return; }
     if (!digits.startsWith('010') || digits.length !== 11) { err.textContent = '010으로 시작하는 11자리 휴대폰 번호만 접수할 수 있어요.'; $('inp-phone').focus(); return; }
-    const dupEntry = loadEntries().find((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
-    if (dupEntry) {
-      err.textContent = '이미 접수된 전화번호예요! (중복 신청 불가 · 내 대기 확인 탭에서 순서를 조회해 주세요)';
-      $('inp-phone').focus();
-      return;
-    }
     if (totalMochi === 0) { err.textContent = '희망 찹쌀떡을 최소 1개 이상 선택해 주세요.'; return; }
     if (totalMochi > people) { err.textContent = '찹쌀떡은 인당 1개(최대 ' + people + '개)까지만 선택할 수 있어요.'; return; }
-    if (qty.blueberry > st.remaining.blueberry || qty.mango > st.remaining.mango || qty.muscat > st.remaining.muscat) {
-      err.textContent = '선택하신 맛의 남은 재고가 부족해요. 수량을 다시 확인해 주세요.';
-      updateMochiHint();
-      return;
-    }
     if (!$('chk-agree').checked) { err.textContent = '안내 사항 확인에 체크해 주세요.'; return; }
-    err.textContent = '';
 
-    const entry = {
-      id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-      name: name, classInfo: classInfo, people: people, phone: phone,
-      splitPref: people >= 2 ? splitPref : 'single',
-      blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat,
-      status: 'waiting', createdAt: Date.now()
-    };
-    saveEntry(entry);
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '🔄 실시간 재고 확인 중...';
+    }
+    try {
+      await syncFromFirebase(true);
+      const st = getStockStatus();
+      const dupEntry = loadEntries().find((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
+      if (dupEntry) {
+        err.textContent = '이미 접수된 전화번호예요! (중복 신청 불가 · 내 대기 확인 탭에서 순서를 조회해 주세요)';
+        $('inp-phone').focus();
+        return;
+      }
+      if (qty.blueberry > st.remaining.blueberry || qty.mango > st.remaining.mango || qty.muscat > st.remaining.muscat) {
+        err.textContent = '선택하신 맛의 남은 재고가 부족해요. 수량을 다시 확인해 주세요.';
+        updateMochiHint();
+        return;
+      }
+      err.textContent = '';
 
-    const all = loadEntries();
-    const saved = all.find((x) => x.id === entry.id) || { num: all.length };
-    const aheadList = all.filter((x) => x.id !== entry.id && (x.status === 'waiting' || x.status === 'called'));
-    const aheadPeople = aheadList.reduce((s, x) => s + (x.people || 0), 0);
-    const eta = computeETAForAheadPeople(aheadPeople);
+      const entry = {
+        id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        name: name, classInfo: classInfo, people: people, phone: phone,
+        splitPref: people >= 2 ? splitPref : 'single',
+        blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat,
+        status: 'waiting', createdAt: Date.now()
+      };
+      localStorage.setItem(PREFIX + entry.id, JSON.stringify(entry));
+      try {
+        await fetch(FB_BASE + '/entries/' + encodeURIComponent(entry.id) + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        await syncFromFirebase(true);
+      } catch (netErr) {}
 
-    $('tk-num').textContent = '#' + String(saved.num).padStart(2, '0');
-    $('tk-eta').textContent = '관리자 확인 후 안내 예정';
-    $('tk-ahead').textContent = aheadList.length === 0
-      ? '바로 첫 순서예요! (' + eta.batchNo + '번째 타임)'
-      : '내 앞 대기 ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
+      // Optimistic concurrency check: prevent simultaneous oversell or duplicate phone
+      const verifyEntries = loadEntries();
+      const stAfter = getStockStatus();
+      const overSold =
+        (qty.blueberry > 0 && stAfter.remaining.blueberry < 0) ||
+        (qty.mango > 0 && stAfter.remaining.mango < 0) ||
+        (qty.muscat > 0 && stAfter.remaining.muscat < 0);
+      const samePhones = verifyEntries.filter((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
+      const lostRace =
+        overSold ||
+        (samePhones.length > 1 && samePhones[0].id !== entry.id);
+      if (lostRace) {
+        localStorage.removeItem(PREFIX + entry.id);
+        try {
+          await fetch(FB_BASE + '/entries/' + encodeURIComponent(entry.id) + '.json', { method: 'DELETE' });
+          await syncFromFirebase(true);
+        } catch (delErr) {}
+        updateMochiHint();
+        err.textContent = overSold
+          ? '앗! 방금 다른 분이 마지막 수량을 먼저 접수했어요. 남은 수량을 다시 확인해 주세요!'
+          : '이미 접수된 전화번호예요!';
+        return;
+      }
 
-    const sum = $('tk-summary');
-    sum.textContent = '';
-    [
-      '신청자: ' + entry.name + (entry.classInfo ? ' (' + entry.classInfo + ')' : '') + ' · 총 ' + entry.people + '명',
-      entry.people >= 2 ? ('정원 초과 시: ' + (entry.splitPref === 'carryover' ? '👯 다 같이 다음 타임 이월 희망' : '🔀 쪼개져서 먼저 입장 OK')) : '',
-      '연락처: ' + entry.phone,
-      '찹쌀떡: ' + [
-        entry.blueberry ? '🫐 블루베리 ' + entry.blueberry + '개' : '',
-        entry.mango ? '🥭 망고 ' + entry.mango + '개' : '',
-        entry.muscat ? '🍇 샤인머스캣 ' + entry.muscat + '개' : ''
-      ].filter(Boolean).join(' · ')
-    ].forEach((line) => {
-      const div = document.createElement('div');
-      div.textContent = line;
-      sum.appendChild(div);
-    });
+      const all = verifyEntries;
+      const saved = all.find((x) => x.id === entry.id) || { num: all.length };
+      const aheadList = all.filter((x) => x.id !== entry.id && (x.status === 'waiting' || x.status === 'called'));
+      const aheadPeople = aheadList.reduce((s, x) => s + (x.people || 0), 0);
+      const eta = computeETAForAheadPeople(aheadPeople);
 
-    const last4 = (entry.phone || '').replace(/\D/g, '').slice(-4);
-    window._lastSubmittedLast4 = last4;
-    if (last4) $('inp-lookup').value = last4;
+      $('tk-num').textContent = '#' + String(saved.num).padStart(2, '0');
+      $('tk-eta').textContent = '관리자 확인 후 안내 예정';
+      $('tk-ahead').textContent = aheadList.length === 0
+        ? '바로 첫 순서예요! (' + eta.batchNo + '번째 타임)'
+        : '내 앞 대기 ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
 
-    $('signup-form').classList.add('hidden');
-    $('ticket-view').classList.remove('hidden');
-    $('ticket-view').classList.remove('ticket-pop-in');
-    void $('ticket-view').offsetWidth;
-    $('ticket-view').classList.add('ticket-pop-in');
-    refreshBadge();
-    refreshGate();
+      const sum = $('tk-summary');
+      sum.textContent = '';
+      [
+        '신청자: ' + entry.name + (entry.classInfo ? ' (' + entry.classInfo + ')' : '') + ' · 총 ' + entry.people + '명',
+        entry.people >= 2 ? ('정원 초과 시: ' + (entry.splitPref === 'carryover' ? '👯 다 같이 다음 타임 이월 희망' : '🔀 쪼개져서 먼저 입장 OK')) : '',
+        '연락처: ' + entry.phone,
+        '찹쌀떡: ' + [
+          entry.blueberry ? '🫐 블루베리 ' + entry.blueberry + '개' : '',
+          entry.mango ? '🥭 망고 ' + entry.mango + '개' : '',
+          entry.muscat ? '🍇 샤인머스캣 ' + entry.muscat + '개' : ''
+        ].filter(Boolean).join(' · ')
+      ].forEach((line) => {
+        const div = document.createElement('div');
+        div.textContent = line;
+        sum.appendChild(div);
+      });
 
-    const cel = $('celebrate-overlay');
-    if (cel) {
-      $('celebrate-num').textContent = '#' + String(entry.num).padStart(2, '0');
-      cel.classList.remove('hidden', 'fade-out');
-      launchConfetti(42);
-      setTimeout(() => {
-        cel.classList.add('fade-out');
+      const last4 = (entry.phone || '').replace(/\D/g, '').slice(-4);
+      window._lastSubmittedLast4 = last4;
+      if (last4) $('inp-lookup').value = last4;
+
+      $('signup-form').classList.add('hidden');
+      $('ticket-view').classList.remove('hidden');
+      $('ticket-view').classList.remove('ticket-pop-in');
+      void $('ticket-view').offsetWidth;
+      $('ticket-view').classList.add('ticket-pop-in');
+      refreshBadge();
+      refreshGate();
+
+      const cel = $('celebrate-overlay');
+      if (cel) {
+        $('celebrate-num').textContent = '#' + String(saved.num).padStart(2, '0');
+        cel.classList.remove('hidden', 'fade-out');
+        launchConfetti(42);
         setTimeout(() => {
-          cel.classList.add('hidden');
-          cel.classList.remove('fade-out');
-          $('ticket-view').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 320);
-      }, 1050);
+          cel.classList.add('fade-out');
+          setTimeout(() => {
+            cel.classList.add('hidden');
+            cel.classList.remove('fade-out');
+            $('ticket-view').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 320);
+        }, 1050);
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origBtnText;
+      }
     }
   });
 
