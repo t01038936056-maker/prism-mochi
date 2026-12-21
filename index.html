@@ -996,6 +996,20 @@ input[type="text"], input[type="tel"], input[type="password"] {
           </div>
         </div>
 
+        <div class="field hidden" id="split-pref-field">
+          <div class="field-label">
+            <span>🪑 정원 8명 넘칠 때 희망 방식</span>
+            <span class="field-hint">2명 이상 팀 선택</span>
+          </div>
+          <div class="ctrl-row" style="margin-top:0;">
+            <button type="button" class="small-btn on" data-split="split" style="flex:1;justify-content:center;">🔀 쪼개져서 먼저 입장</button>
+            <button type="button" class="small-btn" data-split="carryover" style="flex:1;justify-content:center;">👯 다 같이 다음 타임 이월</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:5px;">
+            ※ 다음 타임 이월은 <strong>남은 재고가 충분할 때만</strong> 가능하며, 재고 소진 시 순서대로 마감돼요.
+          </div>
+        </div>
+
         <div class="field">
           <div class="field-label">
             <label for="inp-phone">전화번호</label>
@@ -1281,6 +1295,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   const BATCH_SIZE = 8;
 
   let people = 1;
+  let splitPref = 'split';
   let qty = { blueberry: 0, mango: 0, muscat: 0 };
   let currentFilter = 'active';
   let cancelConfirmId = null;
@@ -1443,6 +1458,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
     document.querySelectorAll('[data-people]').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.people) === people);
     });
+    if ($('split-pref-field')) {
+      $('split-pref-field').classList.toggle('hidden', people < 2);
+    }
     // Trim excess mochi if people decreased below total selected
     let total = qty.blueberry + qty.mango + qty.muscat;
     if (total > people) {
@@ -1764,6 +1782,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }
   }
 
+  document.querySelectorAll('[data-split]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      splitPref = btn.dataset.split;
+      document.querySelectorAll('[data-split]').forEach((b) => {
+        b.classList.toggle('on', b.dataset.split === splitPref);
+      });
+    });
+  });
+
   document.querySelectorAll('[data-people]').forEach((btn) => {
     btn.addEventListener('click', () => { people = Number(btn.dataset.people); updatePeopleUI(); });
   });
@@ -1826,6 +1853,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const entry = {
       id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
       name: name, classInfo: classInfo, people: people, phone: phone,
+      splitPref: people >= 2 ? splitPref : 'single',
       blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat,
       status: 'waiting', createdAt: Date.now()
     };
@@ -1847,6 +1875,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     sum.textContent = '';
     [
       '신청자: ' + entry.name + (entry.classInfo ? ' (' + entry.classInfo + ')' : '') + ' · 총 ' + entry.people + '명',
+      entry.people >= 2 ? ('정원 초과 시: ' + (entry.splitPref === 'carryover' ? '👯 다 같이 다음 타임 이월 희망' : '🔀 쪼개져서 먼저 입장 OK')) : '',
       '연락처: ' + entry.phone,
       '찹쌀떡: ' + [
         entry.blueberry ? '🫐 블루베리 ' + entry.blueberry + '개' : '',
@@ -2047,6 +2076,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
       ppl.textContent = item.people + '명';
 
       title.append(no, name, ppl);
+
+      if (item.people >= 2) {
+        const spPill = document.createElement('span');
+        spPill.className = 'q-people';
+        spPill.textContent = item.splitPref === 'carryover' ? '👯 다같이 이월' : '🔀 찢어짐 OK';
+        title.appendChild(spPill);
+      }
 
       if (etaMap[item.id] || item.customEta) {
         const etaPill = document.createElement('span');
