@@ -2289,33 +2289,90 @@ input[type="text"], input[type="tel"], input[type="password"] {
           const splitBtn = document.createElement('button');
           splitBtn.type = 'button';
           splitBtn.className = 'act-btn';
-          splitBtn.textContent = '✂️ 1명 먼저 입장';
-          splitBtn.addEventListener('click', () => {
-            const pMochi = { blueberry: 0, mango: 0, muscat: 0 };
-            if (item.blueberry > 0) { item.blueberry -= 1; pMochi.blueberry = 1; }
-            else if (item.mango > 0) { item.mango -= 1; pMochi.mango = 1; }
-            else if (item.muscat > 0) { item.muscat -= 1; pMochi.muscat = 1; }
-            item.people -= 1;
+          splitBtn.textContent = '✂️ 부분 입장 (수량 선택)';
+
+          const splitPanel = document.createElement('div');
+          splitPanel.className = 'hidden';
+          splitPanel.style.cssText = 'width:100%;margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);border:1.5px solid var(--border);display:flex;flex-direction:column;gap:6px;';
+
+          const pRow = document.createElement('div');
+          pRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;';
+          const pLbl = document.createElement('span');
+          pLbl.textContent = '먼저 입장 인원 (최대 ' + (item.people - 1) + '명)';
+          const pInp = document.createElement('input');
+          pInp.type = 'number';
+          pInp.min = '1';
+          pInp.max = String(item.people - 1);
+          pInp.value = '1';
+          pInp.style.cssText = 'width:68px;min-height:34px;padding:4px 8px;text-align:center;';
+          pRow.append(pLbl, pInp);
+          splitPanel.appendChild(pRow);
+
+          const fInputs = {};
+          [
+            { key: 'blueberry', label: '🫐 블루베리', cur: item.blueberry || 0 },
+            { key: 'mango', label: '🥭 망고', cur: item.mango || 0 },
+            { key: 'muscat', label: '🍇 샤머', cur: item.muscat || 0 }
+          ].forEach((fl) => {
+            if (fl.cur <= 0) return;
+            const r = document.createElement('div');
+            r.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;';
+            const l = document.createElement('span');
+            l.textContent = fl.label + ' (보유 ' + fl.cur + '개)';
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            inp.min = '0';
+            inp.max = String(fl.cur);
+            inp.value = '0';
+            inp.style.cssText = 'width:68px;min-height:34px;padding:4px 8px;text-align:center;';
+            fInputs[fl.key] = inp;
+            r.append(l, inp);
+            splitPanel.appendChild(r);
+          });
+
+          const confirmSplitBtn = document.createElement('button');
+          confirmSplitBtn.type = 'button';
+          confirmSplitBtn.className = 'small-btn pink';
+          confirmSplitBtn.style.cssText = 'width:100%;justify-content:center;min-height:36px;margin-top:2px;';
+          confirmSplitBtn.textContent = '✅ 선택한 인원·수량 먼저 입장 확정';
+          confirmSplitBtn.addEventListener('click', () => {
+            const ep = Math.max(1, Math.min(item.people - 1, Number(pInp.value) || 1));
+            const eb = fInputs.blueberry ? Math.max(0, Math.min(item.blueberry || 0, Number(fInputs.blueberry.value) || 0)) : 0;
+            const em = fInputs.mango ? Math.max(0, Math.min(item.mango || 0, Number(fInputs.mango.value) || 0)) : 0;
+            const es = fInputs.muscat ? Math.max(0, Math.min(item.muscat || 0, Number(fInputs.muscat.value) || 0)) : 0;
+            if (eb + em + es > ep) {
+              showToast('입장 인원(' + ep + '명)보다 떡 수량이 많아요!');
+              return;
+            }
+            item.people -= ep;
+            item.blueberry = (item.blueberry || 0) - eb;
+            item.mango = (item.mango || 0) - em;
+            item.muscat = (item.muscat || 0) - es;
             item.status = 'waiting';
             saveEntry(item);
             saveEntry({
               id: item.id + '_p_' + Date.now().toString(36),
               num: item.num,
-              name: item.name + ' (1명 먼저 입장)',
+              name: item.name + ' (' + ep + '명 먼저 입장)',
               classInfo: item.classInfo,
-              people: 1,
+              people: ep,
               phone: item.phone,
               splitPref: 'split',
-              blueberry: pMochi.blueberry,
-              mango: pMochi.mango,
-              muscat: pMochi.muscat,
+              blueberry: eb,
+              mango: em,
+              muscat: es,
               status: 'entered',
               createdAt: Date.now()
             });
             renderStaff();
-            showToast('✂️ 1명 먼저 입장 처리! 남은 ' + item.people + '명은 대기열에 그대로 있어요.');
+            showToast('✂️ ' + ep + '명 먼저 입장 처리! 남은 ' + item.people + '명은 대기열에 있어요.');
           });
-          actions.appendChild(splitBtn);
+          splitPanel.appendChild(confirmSplitBtn);
+
+          splitBtn.addEventListener('click', () => {
+            splitPanel.classList.toggle('hidden');
+          });
+          actions.append(splitBtn, splitPanel);
         }
 
         const chatInitBtn = document.createElement('button');
