@@ -765,7 +765,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
       <div class="hero-text">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span class="club-pill">✨ 신목고 제37회 새나무제 · PRISM</span>
-          <button type="button" class="replay-btn" id="btn-replay-curtain">🎭 막 다시 열기</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="replay-btn" id="btn-refresh-top">🔄 새로고침</button>
+            <button type="button" class="replay-btn" id="btn-replay-curtain">🎭 막 다시 열기</button>
+          </div>
         </div>
         <h1>요거트 과일 찹쌀떡 부스</h1>
         <div class="hero-sub">상큼달콤 과일과 꾸덕 요거트를 내 손으로 직접 감싸는 무료 체험!</div>
@@ -1092,7 +1095,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
       <div style="display:flex;gap:8px;">
         <input type="text" id="inp-lookup" placeholder="예: 6052 또는 홍길동" autocomplete="off">
-        <button type="button" class="small-btn pink" id="btn-lookup" style="min-width:86px;justify-content:center;">조회</button>
+        <button type="button" class="small-btn pink" id="btn-lookup" style="min-width:74px;justify-content:center;">조회</button>
+        <button type="button" class="small-btn" id="btn-lookup-refresh" style="min-width:44px;justify-content:center;" title="새로고침">🔄</button>
       </div>
     </div>
     <div id="lookup-results"></div>
@@ -1111,7 +1115,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
     </div>
 
     <div id="admin-main" class="hidden">
-      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;">
+        <button type="button" class="small-btn" id="btn-admin-refresh">🔄 새로고침</button>
         <button type="button" class="small-btn" id="btn-admin-lock">🔒 관리자 잠그기</button>
       </div>
 
@@ -2215,6 +2220,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }, 220);
   }
 
+  function refreshAll() {
+    refreshBadge();
+    refreshGate();
+    renderStageTrackers();
+    updateMochiHint();
+    if (!$('view-lookup').classList.contains('hidden')) renderLookup();
+    if (adminUnlocked) {
+      renderAdminControls();
+      renderStaff();
+    }
+    showToast('🔄 최신 상태로 새로고침했어요!');
+  }
+
+  $('btn-refresh-top').addEventListener('click', refreshAll);
+  $('btn-lookup-refresh').addEventListener('click', refreshAll);
+  $('btn-admin-refresh').addEventListener('click', refreshAll);
   $('btn-replay-curtain').addEventListener('click', playCurtain);
 
   document.querySelectorAll('[data-mochi]').forEach((el) => {
