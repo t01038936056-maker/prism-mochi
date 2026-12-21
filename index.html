@@ -2190,7 +2190,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
       // Optimistic concurrency check: walk entries in chronological order so ONLY the later entry exceeding stock rolls back
       const verifyEntries = loadEntries();
-      const limits = loadLimits();
+      const limits = getLimits();
       const cumUsed = { blueberry: 0, mango: 0, muscat: 0 };
       let exceededOnMine = false;
       for (let i = 0; i < verifyEntries.length; i++) {
@@ -2286,6 +2286,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           }, 380);
         }, 1550);
       }
+    } catch (submitErr) {
+      err.textContent = '접수 중 일시적인 오류가 발생했어요. 다시 한 번 눌러 주세요.';
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
