@@ -1677,6 +1677,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
   }
   function renderStageTrackers() {
     const st = getStage();
+    const calledList = loadEntries().filter((x) => x.status === 'called');
+    const calledHtml = calledList.length > 0
+      ? '<div style="margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--pink);color:#FFF;border:2px solid var(--border);font-weight:800;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;animation:pulseGlow 1.5s ease-in-out infinite;">' +
+          '<span>🔔 지금 호출 중: ' + calledList.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ') + '</span>' +
+          '<span style="font-size:12px;background:#FFF;color:var(--pink);padding:2px 8px;border-radius:999px;">5분 내 3층 기술실로!</span>' +
+        '</div>'
+      : '';
     const steps = [
       { n: 1, ico: '🧼', lbl: '입장·손씻기' },
       { n: 2, ico: '🍡', lbl: '떡피 반죽' },
@@ -1694,6 +1701,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         ? '곧 끝나요! 다음 조 입장 준비해 주세요 🏃'
         : '앞 팀 진행 중 · 예약은 계속 받을 수 있어요!';
     const html =
+      calledHtml +
       '<div class="stage-banner">' +
         '<span class="' + pillCls + '">' + pillTxt + '</span>' +
         '<span style="font-size:12.5px;font-weight:700;color:var(--muted);">' + subTxt + '</span>' +
@@ -1956,6 +1964,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     $('lim-remain-desc').textContent =
       '남은 수량: 🫐' + stInfo.remaining.blueberry + ' / 🥭' + stInfo.remaining.mango + ' / 🍇' + stInfo.remaining.muscat;
 
+    renderStageTrackers();
     const all = loadEntries();
     const active = all.filter((x) => x.status === 'waiting' || x.status === 'called');
     const waitingOnly = all.filter((x) => x.status === 'waiting');
