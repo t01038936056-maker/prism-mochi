@@ -2384,19 +2384,6 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
           const ctrl = document.createElement('div');
           ctrl.style.cssText = 'display:flex;gap:5px;';
-          if (unread > 0) {
-            const readBtn = document.createElement('button');
-            readBtn.type = 'button';
-            readBtn.className = 'small-btn';
-            readBtn.style.cssText = 'min-height:30px;padding:0 8px;font-size:12px;';
-            readBtn.textContent = '👁️ 읽음(1 사라짐)';
-            readBtn.addEventListener('click', () => {
-              th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
-              saveThread(th);
-              renderChats();
-            });
-            ctrl.appendChild(readBtn);
-          }
           const closeBtn = document.createElement('button');
           closeBtn.type = 'button';
           closeBtn.className = 'small-btn ' + (th.closed ? '' : 'danger');
@@ -2427,10 +2414,20 @@ input[type="text"], input[type="tel"], input[type="password"] {
           rInp.type = 'text';
           rInp.placeholder = '답변 입력 시 학생 화면에 ••• 표시...';
           rInp.style.cssText = 'min-height:36px;padding:5px 10px;font-size:13px;';
-          rInp.addEventListener('input', () => {
-            th.adminTypingAt = Date.now();
+          const markReadAndTyping = () => {
+            let changed = false;
+            th.messages.forEach((m) => {
+              if (m.from === 'student' && !m.readByAdmin) {
+                m.readByAdmin = true;
+                changed = true;
+              }
+            });
+            th.adminTypingAt = rInp.value.trim().length > 0 ? Date.now() : 0;
             saveThread(th);
-          });
+            if (changed) title.textContent = '💬 ' + th.sender + (th.closed ? ' [종료됨]' : '');
+          };
+          rInp.addEventListener('focus', markReadAndTyping);
+          rInp.addEventListener('input', markReadAndTyping);
           const rBtn = document.createElement('button');
           rBtn.type = 'button';
           rBtn.className = 'small-btn pink';
@@ -2525,7 +2522,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
   renderStageTrackers();
   renderChats();
   playCurtain();
-  setInterval(refreshGate, 1000);
+  window.addEventListener('storage', (e) => {
+    if (e.key && e.key.startsWith(CHAT_PREFIX)) renderChats();
+  });
+
+  setInterval(() => {
+    refreshGate();
+    if (activeChatEntryId && !$('view-lookup').classList.contains('hidden')) {
+      renderChats();
+    }
+  }, 1000);
 })();
 </script>
 </body>
