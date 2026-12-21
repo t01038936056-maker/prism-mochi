@@ -1095,7 +1095,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
           📢 <strong>[🔍 내 대기 확인]</strong>에 내 전화번호 뒤 4자리를 넣고 <strong>🔄 새로고침</strong>을 수시로 눌러 주세요! 입장시간·세부공지·관리자 1:1 톡이 모두 여기로 뜹니다. (입장 10분 전 전화도 드려요)
         </div>
         <div class="ticket-summary" id="tk-summary"></div>
-        <button type="button" class="submit-btn" id="btn-next-person">다음 사람 접수하기</button>
+        <button type="button" class="submit-btn" id="btn-next-person">🔍 내 대기 현황 바로 확인하기</button>
       </div>
     </div>
   </section>
@@ -2051,6 +2051,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
       sum.appendChild(div);
     });
 
+    const last4 = (entry.phone || '').replace(/\D/g, '').slice(-4);
+    window._lastSubmittedLast4 = last4;
+    if (last4) $('inp-lookup').value = last4;
+
     $('signup-form').classList.add('hidden');
     $('ticket-view').classList.remove('hidden');
     refreshBadge();
@@ -2066,6 +2070,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
     updatePeopleUI();
     $('ticket-view').classList.add('hidden');
     $('signup-form').classList.remove('hidden');
+    if (window._lastSubmittedLast4) $('inp-lookup').value = window._lastSubmittedLast4;
+    switchMode('lookup');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   document.querySelectorAll('[data-filter]').forEach((btn) => {
