@@ -947,7 +947,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
       <div class="countdown-box" id="gate-countdown">00일 00:00:00</div>
       <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:6px;">
-        문의: 010-3774-6052
+        궁금한 점은 <strong>🔍 내 대기 확인</strong> 탭의 <strong>💬 관리자 문의 채팅</strong>으로 물어보세요!
       </div>
     </div>
 
@@ -1100,7 +1100,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div>🪑 <strong>8명 정원 쪼개짐 안내</strong>: 앞 팀과 합쳐 8명이 넘으면(예: 5명+4명), <strong>남은 자리에 나눠 들어가거나 뒷순서 소수 팀이 먼저 입장 후 다음 타임에 함께 참여</strong>할 수 있어요! (단, <strong>남은 재고가 충분할 때만</strong> 다음 타임 이월 가능 · 재고 소진 시 순서대로 마감)</div>
             <label class="agree-label">
               <input type="checkbox" id="chk-agree" checked>
-              <span>입장 <strong>10분 전 전화/문자</strong> 시 5분 내 호연관 3층 기술실(가정실 맞은편)로 이동하며, <strong>순서 미루기·중복 참여 불가·시간상 뒷번호 취소 가능성</strong>을 확인했어요. (문의 010-3774-6052)</span>
+              <span>입장 <strong>10분 전 호출</strong> 시 5분 내 호연관 3층 기술실(가정실 맞은편)로 이동하며, <strong>순서 미루기·중복 참여 불가·시간상 뒷번호 취소 가능성</strong>을 확인했어요. (문의: 내 대기 확인 → 💬 관리자 채팅)</span>
             </label>
           </div>
           <div class="error-msg" id="form-error" role="alert"></div>
@@ -1141,6 +1141,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
     </div>
     <div id="lookup-results"></div>
+
+    <!-- Student <-> Admin Q&A Chat -->
+    <div class="card" id="student-chat-card">
+      <h2 class="sec-title">💬 관리자 실시간 문의 채팅</h2>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;">
+        전화번호 없이 여기로 질문하면 PRISM 스태프가 바로 답변해 드려요!
+      </div>
+      <div id="student-chat-list" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin-bottom:10px;padding:6px 2px;"></div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <input type="text" id="chat-sender" placeholder="이름 또는 대기번호 (예: #03 홍길동)" maxlength="24">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="chat-msg" placeholder="문의할 내용을 입력해 주세요" maxlength="160">
+          <button type="button" class="small-btn pink" id="btn-chat-send" style="min-width:74px;justify-content:center;">전송</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ADMIN VIEW -->
@@ -1276,6 +1292,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
 
       <div class="queue-list" id="queue-list"></div>
+
+      <!-- Admin Chat Management -->
+      <div class="card" style="margin-top:14px;">
+        <div style="font-family:'Jua',sans-serif;font-size:18px;">💬 학생 문의 채팅 답변하기</div>
+        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+          학생들이 남긴 질문에 바로 답변을 달 수 있어요.
+        </div>
+        <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
     </div>
   </section>
 </div>
@@ -1289,6 +1314,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   const CFG_MINS_KEY = 'prism_cfg_mins';
   const CFG_LIMITS_KEY = 'prism_cfg_limits';
   const CFG_STAGE_KEY = 'prism_cfg_stage';
+  const CHAT_PREFIX = 'prism_chat_';
   const ADMIN_PIN = '087922';
   const OPEN_TS = new Date('2026-12-24T08:50:00+09:00').getTime();
   const BASE_START_MIN = 8 * 60 + 50;
@@ -2229,11 +2255,124 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }, 220);
   }
 
+  function loadChats() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CHAT_PREFIX)) {
+        try {
+          const item = JSON.parse(localStorage.getItem(k));
+          if (item && item.id) list.push(item);
+        } catch (e) {}
+      }
+    }
+    list.sort((a, b) => a.createdAt - b.createdAt);
+    return list;
+  }
+
+  function saveChat(chat) {
+    localStorage.setItem(CHAT_PREFIX + chat.id, JSON.stringify(chat));
+  }
+
+  function renderChats() {
+    const chats = loadChats();
+    const sBox = $('student-chat-list');
+    if (sBox) {
+      sBox.textContent = '';
+      if (chats.length === 0) {
+        const em = document.createElement('div');
+        em.style.cssText = 'font-size:13px;color:var(--muted);text-align:center;padding:12px 0;';
+        em.textContent = '아직 문의가 없어요. 궁금한 점을 편하게 남겨 주세요!';
+        sBox.appendChild(em);
+      } else {
+        chats.forEach((c) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'background:var(--surface-soft);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;font-size:13.5px;';
+          const head = document.createElement('div');
+          head.style.cssText = 'font-weight:800;font-size:12px;color:var(--muted);margin-bottom:2px;';
+          head.textContent = c.sender + ' · ' + formatTime(c.createdAt);
+          const body = document.createElement('div');
+          body.style.fontWeight = '700';
+          body.textContent = c.text;
+          row.append(head, body);
+          if (c.reply) {
+            const rep = document.createElement('div');
+            rep.style.cssText = 'margin-top:6px;padding:6px 9px;border-radius:10px;background:var(--pink-soft);border:1.5px solid var(--border);font-size:13px;font-weight:700;';
+            rep.textContent = '🛡️ 관리자 답변: ' + c.reply;
+            row.appendChild(rep);
+          }
+          sBox.appendChild(row);
+        });
+        sBox.scrollTop = sBox.scrollHeight;
+      }
+    }
+
+    const aBox = $('admin-chat-list');
+    if (aBox) {
+      aBox.textContent = '';
+      if (chats.length === 0) {
+        const em = document.createElement('div');
+        em.className = 'empty-box';
+        em.textContent = '들어온 문의 채팅이 아직 없어요.';
+        aBox.appendChild(em);
+      } else {
+        chats.slice().reverse().forEach((c) => {
+          const item = document.createElement('div');
+          item.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
+          const meta = document.createElement('div');
+          meta.style.cssText = 'font-size:12px;font-weight:800;color:var(--muted);margin-bottom:3px;';
+          meta.textContent = c.sender + ' · ' + formatTime(c.createdAt);
+          const q = document.createElement('div');
+          q.style.cssText = 'font-size:14px;font-weight:700;margin-bottom:8px;';
+          q.textContent = c.text;
+          const rRow = document.createElement('div');
+          rRow.style.cssText = 'display:flex;gap:6px;';
+          const rInp = document.createElement('input');
+          rInp.type = 'text';
+          rInp.placeholder = '관리자 답변 입력...';
+          rInp.value = c.reply || '';
+          rInp.style.cssText = 'min-height:36px;padding:5px 10px;font-size:13px;';
+          const rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.className = 'small-btn pink';
+          rBtn.style.minHeight = '36px';
+          rBtn.textContent = c.reply ? '답변 수정' : '답변 달기';
+          rBtn.addEventListener('click', () => {
+            c.reply = rInp.value.trim();
+            saveChat(c);
+            renderChats();
+            showToast('문의 답변을 저장했어요!');
+          });
+          rRow.append(rInp, rBtn);
+          item.append(meta, q, rRow);
+          aBox.appendChild(item);
+        });
+      }
+    }
+  }
+
+  $('btn-chat-send').addEventListener('click', () => {
+    const sender = ($('chat-sender').value.trim() || '익명 학생');
+    const text = $('chat-msg').value.trim();
+    if (!text) { showToast('문의 내용을 입력해 주세요'); return; }
+    saveChat({
+      id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      sender: sender,
+      text: text,
+      reply: '',
+      createdAt: Date.now()
+    });
+    $('chat-msg').value = '';
+    renderChats();
+    showToast('💬 관리자에게 문의를 남겼어요!');
+  });
+
   function refreshAll() {
     refreshBadge();
     refreshGate();
     renderStageTrackers();
     updateMochiHint();
+    renderChats();
     if (!$('view-lookup').classList.contains('hidden')) renderLookup();
     if (adminUnlocked) {
       renderAdminControls();
@@ -2260,6 +2399,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   refreshBadge();
   refreshGate();
   renderStageTrackers();
+  renderChats();
   playCurtain();
   setInterval(refreshGate, 1000);
 })();
