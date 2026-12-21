@@ -1674,6 +1674,33 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
       card.append(numEl, nameEl, stBox, mochiEl);
 
+      const th = getThread(item.id);
+      const unreadAdmin = !th.closed ? th.messages.filter((m) => m.from === 'admin' && !m.readByStudent).length : 0;
+      if (unreadAdmin > 0) {
+        const chatAlert = document.createElement('div');
+        chatAlert.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--pink-soft);border:2px solid var(--pink);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+        const alertTxt = document.createElement('span');
+        alertTxt.style.cssText = 'font-size:13.5px;font-weight:800;color:var(--pink);';
+        alertTxt.textContent = '💬 관리자가 1:1 톡을 보냈어요! (' + unreadAdmin + '건)';
+        const openChatBtn = document.createElement('button');
+        openChatBtn.type = 'button';
+        openChatBtn.className = 'small-btn pink';
+        openChatBtn.style.minHeight = '34px';
+        openChatBtn.textContent = '💬 바로 채팅 열기';
+        openChatBtn.addEventListener('click', () => {
+          activeChatEntryId = item.id;
+          th.messages.forEach((m) => { if (m.from === 'admin') m.readByStudent = true; });
+          saveThread(th);
+          renderChats();
+          renderStageTrackers();
+          renderLookup();
+          const sc = $('student-chat-card');
+          if (sc) sc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        chatAlert.append(alertTxt, openChatBtn);
+        card.appendChild(chatAlert);
+      }
+
       if (item.status === 'waiting' || item.status === 'called') {
         const selfCancelBtn = document.createElement('button');
         selfCancelBtn.type = 'button';
@@ -1812,8 +1839,18 @@ input[type="text"], input[type="tel"], input[type="password"] {
       : st.step === 4
         ? '곧 끝나요! 다음 조 입장 준비해 주세요 🏃'
         : '앞 팀 진행 중 · 예약은 계속 받을 수 있어요!';
+    const unreadChatSenders = loadChats()
+      .filter((th) => !th.closed && th.messages.some((m) => m.from === 'admin' && !m.readByStudent))
+      .map((th) => th.sender);
+    const chatAlertHtml = unreadChatSenders.length > 0
+      ? '<div style="margin-bottom:10px;padding:9px 12px;border-radius:14px;background:var(--mango-soft);color:var(--ink);border:2px solid var(--border);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span>💬 관리자 톡 도착: ' + unreadChatSenders.join(', ') + '</span>' +
+          '<span style="font-size:11.5px;background:var(--pink);color:#FFF;padding:2px 8px;border-radius:999px;">내 대기 확인에서 열기!</span>' +
+        '</div>'
+      : '';
     const html =
       calledHtml +
+      chatAlertHtml +
       '<div class="stage-banner">' +
         '<span class="' + pillCls + '">' + pillTxt + '</span>' +
         '<span style="font-size:12.5px;font-weight:700;color:var(--muted);">' + subTxt + '</span>' +
@@ -2387,6 +2424,17 @@ input[type="text"], input[type="tel"], input[type="password"] {
       roomBox.classList.toggle('hidden', !activeChatEntryId);
       if (activeChatEntryId) {
         const th = getThread(activeChatEntryId);
+        let marked = false;
+        th.messages.forEach((m) => {
+          if (m.from === 'admin' && !m.readByStudent) {
+            m.readByStudent = true;
+            marked = true;
+          }
+        });
+        if (marked) {
+          saveThread(th);
+          renderStageTrackers();
+        }
         $('chat-room-title').textContent = '💬 ' + th.sender + '님 1:1 문의방';
         $('chat-closed-notice').classList.toggle('hidden', !th.closed);
         $('chat-input-row').classList.toggle('hidden', !!th.closed);
@@ -2509,10 +2557,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
             const txt = rInp.value.trim();
             if (!txt) return;
             th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
-            th.messages.push({ from: 'admin', text: txt, ts: Date.now() });
+            th.messages.push({ from: 'admin', text: txt, readByStudent: false, ts: Date.now() });
             th.adminTypingAt = 0;
             saveThread(th);
             renderChats();
+            renderStageTrackers();
             showToast('답변을 보냈어요!');
           });
           rRow.append(rInp, rBtn);
