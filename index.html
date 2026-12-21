@@ -1412,7 +1412,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   const ADMIN_PIN = '087922';
   const FB_BASE = 'https://prism2-9e1ea-default-rtdb.asia-southeast1.firebasedatabase.app/prism';
   let lastFbSnapshot = '';
-  let fbSyncInFlight = false;
+  let fbSyncPromise = null;
 
   function fbPut(path, val) {
     try {
@@ -1435,69 +1435,75 @@ input[type="text"], input[type="tel"], input[type="password"] {
   }
 
   async function syncFromFirebase(forceRender) {
-    if (fbSyncInFlight) return;
-    fbSyncInFlight = true;
-    try {
-      const res = await fetch(FB_BASE + '.json?t=' + Date.now());
-      if (!res.ok) return;
-      const text = await res.text();
-      if (text === lastFbSnapshot && !forceRender) return;
-      lastFbSnapshot = text;
-      const data = JSON.parse(text) || {};
-
-      const toDel = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX))) toDel.push(k);
-      }
-      toDel.forEach((k) => localStorage.removeItem(k));
-
-      if (data.entries && typeof data.entries === 'object') {
-        Object.keys(data.entries).forEach((id) => {
-          const item = data.entries[id];
-          if (item && item.id) localStorage.setItem(PREFIX + item.id, JSON.stringify(item));
-        });
-      }
-      if (data.chats && typeof data.chats === 'object') {
-        Object.keys(data.chats).forEach((id) => {
-          const th = data.chats[id];
-          if (th && th.entryId) localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
-        });
-      }
-      if (data.qna && typeof data.qna === 'object') {
-        Object.keys(data.qna).forEach((id) => {
-          const q = data.qna[id];
-          if (q && q.id) localStorage.setItem(QNA_PREFIX + q.id, JSON.stringify(q));
-        });
-      }
-      if (data.config && typeof data.config === 'object') {
-        if (data.config.gate) localStorage.setItem(CFG_GATE_KEY, data.config.gate);
-        if (data.config.limits) localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(data.config.limits));
-        if (data.config.stage) localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(data.config.stage));
-      }
-
-      refreshBadge();
-      refreshGate();
-      renderStageTrackers();
-      updateMochiHint();
-      renderQna();
-      if (!$('view-lookup').classList.contains('hidden')) {
-        if (($('inp-lookup').value || '').trim()) renderLookup();
-        renderChats();
-      }
-      if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
-        const ae = document.activeElement;
-        const typingInAdminChat = ae && $('admin-chat-list') && $('admin-chat-list').contains(ae);
-        const typingInAdminQna = ae && $('admin-qna-list') && $('admin-qna-list').contains(ae);
-        const typingInQueue = ae && $('queue-list') && $('queue-list').contains(ae);
-        if (!typingInQueue) renderStaff();
-        if (!typingInAdminChat) renderChats();
-        if (!typingInAdminQna) renderAdminQna();
-      }
-    } catch (e) {
-    } finally {
-      fbSyncInFlight = false;
+    if (fbSyncPromise) {
+      if (!forceRender) return fbSyncPromise;
+      try { await fbSyncPromise; } catch (e) {}
     }
+    const run = (async () => {
+      try {
+        const res = await fetch(FB_BASE + '.json?t=' + Date.now());
+        if (!res.ok) return;
+        const text = await res.text();
+        if (text === lastFbSnapshot && !forceRender) return;
+        lastFbSnapshot = text;
+        const data = JSON.parse(text) || {};
+
+        const toDel = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX))) toDel.push(k);
+        }
+        toDel.forEach((k) => localStorage.removeItem(k));
+
+        if (data.entries && typeof data.entries === 'object') {
+          Object.keys(data.entries).forEach((id) => {
+            const item = data.entries[id];
+            if (item && item.id) localStorage.setItem(PREFIX + item.id, JSON.stringify(item));
+          });
+        }
+        if (data.chats && typeof data.chats === 'object') {
+          Object.keys(data.chats).forEach((id) => {
+            const th = data.chats[id];
+            if (th && th.entryId) localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
+          });
+        }
+        if (data.qna && typeof data.qna === 'object') {
+          Object.keys(data.qna).forEach((id) => {
+            const q = data.qna[id];
+            if (q && q.id) localStorage.setItem(QNA_PREFIX + q.id, JSON.stringify(q));
+          });
+        }
+        if (data.config && typeof data.config === 'object') {
+          if (data.config.gate) localStorage.setItem(CFG_GATE_KEY, data.config.gate);
+          if (data.config.limits) localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(data.config.limits));
+          if (data.config.stage) localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(data.config.stage));
+        }
+
+        refreshBadge();
+        refreshGate();
+        renderStageTrackers();
+        updateMochiHint();
+        renderQna();
+        if (!$('view-lookup').classList.contains('hidden')) {
+          if (($('inp-lookup').value || '').trim()) renderLookup();
+          renderChats();
+        }
+        if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
+          const ae = document.activeElement;
+          const typingInAdminChat = ae && $('admin-chat-list') && $('admin-chat-list').contains(ae);
+          const typingInAdminQna = ae && $('admin-qna-list') && $('admin-qna-list').contains(ae);
+          const typingInQueue = ae && $('queue-list') && $('queue-list').contains(ae);
+          if (!typingInQueue) renderStaff();
+          if (!typingInAdminChat) renderChats();
+          if (!typingInAdminQna) renderAdminQna();
+        }
+      } catch (e) {
+      } finally {
+        if (fbSyncPromise === run) fbSyncPromise = null;
+      }
+    })();
+    fbSyncPromise = run;
+    return run;
   }
   const OPEN_TS = new Date('2026-12-24T08:50:00+09:00').getTime();
   const BASE_START_MIN = 8 * 60 + 50;
