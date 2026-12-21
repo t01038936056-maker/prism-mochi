@@ -1919,71 +1919,107 @@ input[type="text"], input[type="tel"], input[type="password"] {
       }
 
       if (item.status === 'waiting' || item.status === 'called') {
-        const selfPostponeWrap = document.createElement('div');
-        selfPostponeWrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
+        if (item.postponed) {
+          const usedNote = document.createElement('div');
+          usedNote.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);font-size:12.5px;font-weight:700;color:var(--muted);text-align:center;';
+          usedNote.textContent = '⏭️ 순서 미루기 1회 사용 완료 (추가 변경 불가)';
+          card.appendChild(usedNote);
+        } else {
+          const selfPostponeWrap = document.createElement('div');
+          selfPostponeWrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
 
-        const selfPostponeBtn = document.createElement('button');
-        selfPostponeBtn.type = 'button';
-        selfPostponeBtn.className = 'small-btn';
-        selfPostponeBtn.style.cssText = 'width:100%;justify-content:center;';
-        selfPostponeBtn.textContent = '⏭️ 내 순서 미루기 (뒤로 가기)';
+          const selfPostponeBtn = document.createElement('button');
+          selfPostponeBtn.type = 'button';
+          selfPostponeBtn.className = 'small-btn';
+          selfPostponeBtn.style.cssText = 'width:100%;justify-content:center;';
+          selfPostponeBtn.textContent = '⏭️ 내 순서 미루기 (1회 한정)';
 
-        const selfPostponeChoices = document.createElement('div');
-        selfPostponeChoices.className = 'hidden';
-        selfPostponeChoices.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+          const warnPanel = document.createElement('div');
+          warnPanel.className = 'hidden';
+          warnPanel.style.cssText = 'padding:10px 12px;border-radius:12px;background:var(--danger-soft);border:1.5px solid var(--danger);font-size:12.5px;font-weight:700;display:flex;flex-direction:column;gap:8px;';
 
-        const selfPushOne = document.createElement('button');
-        selfPushOne.type = 'button';
-        selfPushOne.className = 'small-btn';
-        selfPushOne.style.justifyContent = 'center';
-        selfPushOne.textContent = '⏭️ 1팀 뒤로';
-        selfPushOne.addEventListener('click', () => {
-          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
-          const idx = waitingList.findIndex((x) => x.id === item.id);
-          if (idx === -1 || idx >= waitingList.length - 1) {
-            showToast('이미 대기열 맨 뒤예요!');
-            return;
+          const warnText = document.createElement('div');
+          warnText.style.color = 'var(--danger)';
+          warnText.innerHTML = '⚠️ <strong>순서 미루기 주의사항</strong><br>• 순서 미루기는 <strong>딱 1회만</strong> 가능해요.<br>• 미룬 순서에도 제시간에 도착하지 않으면 <strong>자동 취소</strong>됩니다.';
+
+          const confirmAckBtn = document.createElement('button');
+          confirmAckBtn.type = 'button';
+          confirmAckBtn.className = 'small-btn pink';
+          confirmAckBtn.style.cssText = 'width:100%;justify-content:center;min-height:36px;';
+          confirmAckBtn.textContent = '✅ 네, 확인했어요 (미룰 순서 선택)';
+
+          const selfPostponeChoices = document.createElement('div');
+          selfPostponeChoices.className = 'hidden';
+          selfPostponeChoices.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+
+          function moveBackBy(steps) {
+            const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+            const idx = waitingList.findIndex((x) => x.id === item.id);
+            const behind = idx === -1 ? 0 : waitingList.length - 1 - idx;
+            if (behind <= 0) {
+              showToast('이미 대기열 맨 뒤라 미룰 수 없어요!');
+              return;
+            }
+            const actualSteps = Math.min(steps, behind);
+            if (idx + actualSteps >= waitingList.length - 1) {
+              const lastTs = waitingList[waitingList.length - 1].createdAt || Date.now();
+              item.createdAt = lastTs + 1000;
+            } else {
+              const a = waitingList[idx + actualSteps].createdAt;
+              const b = waitingList[idx + actualSteps + 1].createdAt;
+              item.createdAt = (b - a > 1) ? Math.floor((a + b) / 2) : (a + 0.5);
+            }
+            item.status = 'waiting';
+            item.postponed = true;
+            delete item.calledAt;
+            saveEntry(item);
+            renderLookup();
+            renderStaff();
+            showToast('⏭️ 순서를 ' + actualSteps + '팀 뒤로 미뤘어요! (1회 사용 완료)');
           }
-          const nextItem = waitingList[idx + 1];
-          const myTs = item.createdAt;
-          item.createdAt = nextItem.createdAt;
-          nextItem.createdAt = myTs;
-          item.status = 'waiting';
-          delete item.calledAt;
-          saveEntry(nextItem);
-          saveEntry(item);
-          renderLookup();
-          renderStaff();
-          showToast('⏭️ 순서를 1팀 뒤로 미뤘어요!');
-        });
 
-        const selfPushEnd = document.createElement('button');
-        selfPushEnd.type = 'button';
-        selfPushEnd.className = 'small-btn';
-        selfPushEnd.style.justifyContent = 'center';
-        selfPushEnd.textContent = '⏬ 맨 뒤로';
-        selfPushEnd.addEventListener('click', () => {
-          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
-          const maxTs = waitingList.reduce((m, x) => Math.max(m, x.createdAt || 0), Date.now());
-          if (item.createdAt >= maxTs && waitingList[waitingList.length - 1]?.id === item.id) {
-            showToast('이미 대기열 맨 뒤예요!');
-            return;
-          }
-          item.createdAt = maxTs + 1000;
-          item.status = 'waiting';
-          delete item.calledAt;
-          saveEntry(item);
-          renderLookup();
-          renderStaff();
-          showToast('⏬ 대기열 맨 뒤로 이동했어요!');
-        });
+          confirmAckBtn.addEventListener('click', () => {
+            const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+            const idx = waitingList.findIndex((x) => x.id === item.id);
+            const behind = idx === -1 ? 0 : waitingList.length - 1 - idx;
+            selfPostponeChoices.textContent = '';
+            if (behind <= 0) {
+              const noBehind = document.createElement('div');
+              noBehind.style.cssText = 'grid-column:1/-1;text-align:center;font-size:12.5px;color:var(--muted);padding:4px;';
+              noBehind.textContent = '현재 내 뒤에 대기 팀이 없어서 미룰 수 없어요.';
+              selfPostponeChoices.appendChild(noBehind);
+            } else {
+              [1, 2, 4, 6].forEach((k) => {
+                if (k < behind) {
+                  const b = document.createElement('button');
+                  b.type = 'button';
+                  b.className = 'small-btn';
+                  b.style.justifyContent = 'center';
+                  b.textContent = '⏭️ ' + k + '팀 뒤로';
+                  b.addEventListener('click', () => moveBackBy(k));
+                  selfPostponeChoices.appendChild(b);
+                }
+              });
+              const endBtn = document.createElement('button');
+              endBtn.type = 'button';
+              endBtn.className = 'small-btn';
+              endBtn.style.cssText = 'justify-content:center;grid-column:1/-1;';
+              endBtn.textContent = '⏬ 맨 뒤로 (' + behind + '팀 뒤)';
+              endBtn.addEventListener('click', () => moveBackBy(behind));
+              selfPostponeChoices.appendChild(endBtn);
+            }
+            confirmAckBtn.classList.add('hidden');
+            selfPostponeChoices.classList.remove('hidden');
+          });
 
-        selfPostponeChoices.append(selfPushOne, selfPushEnd);
-        selfPostponeBtn.addEventListener('click', () => {
-          selfPostponeChoices.classList.toggle('hidden');
-        });
-        selfPostponeWrap.append(selfPostponeBtn, selfPostponeChoices);
-        card.appendChild(selfPostponeWrap);
+          selfPostponeBtn.addEventListener('click', () => {
+            warnPanel.classList.toggle('hidden');
+          });
+
+          warnPanel.append(warnText, confirmAckBtn, selfPostponeChoices);
+          selfPostponeWrap.append(selfPostponeBtn, warnPanel);
+          card.appendChild(selfPostponeWrap);
+        }
 
         const selfCancelBtn = document.createElement('button');
         selfCancelBtn.type = 'button';
