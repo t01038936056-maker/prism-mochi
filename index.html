@@ -70,6 +70,190 @@ html, body {
   overflow-x: hidden;
 }
 
+/* Theater Curtain Overlay */
+#curtain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+}
+
+.curtain-panel {
+  width: 50%;
+  height: 100%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #C81E68 0px,
+      #FF4F93 18px,
+      #9E1450 36px,
+      #E8367D 54px
+    );
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+  transition: transform 1.25s cubic-bezier(0.77, 0, 0.175, 1);
+  position: relative;
+}
+
+.curtain-panel::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 10px;
+  background: linear-gradient(180deg, #FFD166, #F59E0B, #FFD166);
+}
+
+.curtain-left::after { right: 0; }
+.curtain-right::after { left: 0; }
+
+#curtain-overlay.open .curtain-left { transform: translateX(-104%); }
+#curtain-overlay.open .curtain-right { transform: translateX(104%); }
+
+.curtain-crest {
+  position: absolute;
+  top: 46%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: #FFF7E8;
+  color: #3A2539;
+  border: 3px solid #FFD166;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-family: 'Jua', sans-serif;
+  font-size: clamp(18px, 4.5vw, 26px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  z-index: 2;
+}
+
+#curtain-overlay.open .curtain-crest {
+  opacity: 0;
+  transform: translate(-50%, -65%) scale(0.88);
+}
+
+/* Chiikawa-style Bouncing Mochi Stage */
+.mochi-stage {
+  margin-top: 12px;
+  background: linear-gradient(180deg, #FFF0F6 0%, #FFF9EC 100%);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 12px 10px 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  min-height: 112px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mochi-stage { background: linear-gradient(180deg, #32213D 0%, #261E33 100%); }
+}
+
+.mochi-dancer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.mochi-svg {
+  width: 72px;
+  height: 72px;
+  transform-origin: center bottom;
+  animation: mochiHop 1.35s ease-in-out infinite;
+}
+
+.mochi-dancer:nth-child(2) .mochi-svg { animation-delay: 0.28s; }
+.mochi-dancer:nth-child(3) .mochi-svg { animation-delay: 0.56s; }
+
+.mochi-dancer.super-hop .mochi-svg {
+  animation: mochiSuper 0.55s ease-out;
+}
+
+.mochi-shadow {
+  width: 46px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(58, 37, 57, 0.16);
+  margin-top: -6px;
+  animation: shadowPulse 1.35s ease-in-out infinite;
+}
+
+.mochi-dancer:nth-child(2) .mochi-shadow { animation-delay: 0.28s; }
+.mochi-dancer:nth-child(3) .mochi-shadow { animation-delay: 0.56s; }
+
+.mochi-tag {
+  font-family: 'Jua', sans-serif;
+  font-size: 12px;
+  margin-top: 3px;
+  color: var(--ink);
+}
+
+.sparkle-float {
+  position: absolute;
+  font-size: 14px;
+  pointer-events: none;
+  animation: floatSparkle 2.2s ease-in-out infinite;
+  opacity: 0.85;
+}
+
+@keyframes mochiHop {
+  0%, 100% { transform: translateY(0) scaleX(1.07) scaleY(0.92); }
+  25% { transform: translateY(-18px) scaleX(0.94) scaleY(1.08) rotate(-3deg); }
+  50% { transform: translateY(0) scaleX(1.09) scaleY(0.9); }
+  75% { transform: translateY(-12px) scaleX(0.96) scaleY(1.05) rotate(3deg); }
+}
+
+@keyframes mochiSuper {
+  0% { transform: translateY(0) scaleX(1.15) scaleY(0.82); }
+  45% { transform: translateY(-30px) scaleX(0.92) scaleY(1.12) rotate(-6deg); }
+  100% { transform: translateY(0) scaleX(1) scaleY(1); }
+}
+
+@keyframes shadowPulse {
+  0%, 100% { transform: scaleX(1.08); opacity: 0.22; }
+  25% { transform: scaleX(0.72); opacity: 0.1; }
+  50% { transform: scaleX(1.12); opacity: 0.24; }
+  75% { transform: scaleX(0.8); opacity: 0.12; }
+}
+
+@keyframes floatSparkle {
+  0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.5; }
+  50% { transform: translateY(-8px) scale(1.15); opacity: 1; }
+}
+
+/* Confetti */
+.confetti-piece {
+  position: fixed;
+  top: -20px;
+  z-index: 9998;
+  pointer-events: none;
+  font-size: 18px;
+  animation: confettiFall 2.4s linear forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+
+.replay-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .wrap {
   max-width: 840px;
   margin: 0 auto;
@@ -521,29 +705,84 @@ input[type="text"], input[type="tel"], input[type="password"] {
 </style>
 </head>
 <body>
+<div id="curtain-overlay" aria-hidden="true">
+  <div class="curtain-panel curtain-left"></div>
+  <div class="curtain-panel curtain-right"></div>
+  <div class="curtain-crest">🎭 PRISM 요거트 찹쌀떡 극장 OPEN! ✨</div>
+</div>
+
 <div class="wrap">
   <header class="hero">
     <div class="awning"></div>
     <div class="hero-inner">
       <div class="hero-text">
-        <span class="club-pill">✨ 신목고 제37회 새나무제 · PRISM</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="club-pill">✨ 신목고 제37회 새나무제 · PRISM</span>
+          <button type="button" class="replay-btn" id="btn-replay-curtain">🎭 막 다시 열기</button>
+        </div>
         <h1>요거트 과일 찹쌀떡 부스</h1>
         <div class="hero-sub">상큼달콤 과일과 꾸덕 요거트를 내 손으로 직접 감싸는 무료 체험!</div>
       </div>
-      <div class="mascot-box" aria-hidden="true">
-        <svg viewBox="0 0 80 80" width="64" height="64">
-          <ellipse cx="40" cy="66" rx="28" ry="6" fill="#F3C6D8"/>
-          <path d="M16 48 C16 28, 64 28, 64 48 C64 60, 54 64, 40 64 C26 64, 16 60, 16 48 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="3"/>
-          <circle cx="40" cy="24" r="10" fill="#FF5C93" stroke="#3A2539" stroke-width="2.5"/>
-          <path d="M37 15 Q40 9 45 13" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="31" cy="46" r="2.6" fill="#3A2539"/>
-          <circle cx="49" cy="46" r="2.6" fill="#3A2539"/>
-          <ellipse cx="26" cy="51" rx="3.5" ry="2" fill="#FF9EBB"/>
-          <ellipse cx="54" cy="51" rx="3.5" ry="2" fill="#FF9EBB"/>
-          <path d="M36 51 Q40 55 44 51" fill="none" stroke="#3A2539" stroke-width="2.4" stroke-linecap="round"/>
+    </div>
+
+    <!-- Bouncing Chiikawa-style Mochi Stage -->
+    <div class="mochi-stage" id="mochi-stage" title="모찌를 눌러 보세요!">
+      <span class="sparkle-float" style="left:8%;top:12%;">✦</span>
+      <span class="sparkle-float" style="left:49%;top:8%;animation-delay:0.6s;">♥</span>
+      <span class="sparkle-float" style="right:9%;top:14%;animation-delay:1.1s;">♪</span>
+
+      <div class="mochi-dancer" data-mochi>
+        <svg class="mochi-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M16 50 C16 26, 64 26, 64 50 C64 64, 54 68, 40 68 C26 68, 16 64, 16 50 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="3"/>
+          <circle cx="40" cy="22" r="10" fill="#6D6AFE" stroke="#3A2539" stroke-width="2.5"/>
+          <circle cx="37" cy="19" r="2" fill="#FFF" opacity="0.7"/>
+          <path d="M15 48 Q8 42 12 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M65 48 Q72 42 68 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="30" cy="46" r="3.4" fill="#3A2539"/><circle cx="29" cy="44.8" r="1.2" fill="#FFF"/>
+          <circle cx="50" cy="46" r="3.4" fill="#3A2539"/><circle cx="49" cy="44.8" r="1.2" fill="#FFF"/>
+          <ellipse cx="23" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <ellipse cx="57" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <path d="M35 51 Q37.5 54.5 40 51 Q42.5 54.5 45 51" fill="none" stroke="#3A2539" stroke-width="2.3" stroke-linecap="round"/>
         </svg>
+        <div class="mochi-shadow"></div>
+        <div class="mochi-tag">🫐 블루베리</div>
+      </div>
+
+      <div class="mochi-dancer" data-mochi>
+        <svg class="mochi-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M16 50 C16 26, 64 26, 64 50 C64 64, 54 68, 40 68 C26 68, 16 64, 16 50 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="3"/>
+          <ellipse cx="40" cy="22" rx="11" ry="8.5" fill="#FBBF24" stroke="#3A2539" stroke-width="2.5"/>
+          <circle cx="36" cy="19" r="2" fill="#FFF" opacity="0.7"/>
+          <path d="M15 48 Q8 42 12 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M65 48 Q72 42 68 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="30" cy="46" r="3.4" fill="#3A2539"/><circle cx="29" cy="44.8" r="1.2" fill="#FFF"/>
+          <circle cx="50" cy="46" r="3.4" fill="#3A2539"/><circle cx="49" cy="44.8" r="1.2" fill="#FFF"/>
+          <ellipse cx="23" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <ellipse cx="57" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <path d="M36 52 Q40 56 44 52" fill="#FF5C93" stroke="#3A2539" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="mochi-shadow"></div>
+        <div class="mochi-tag">🥭 망고</div>
+      </div>
+
+      <div class="mochi-dancer" data-mochi>
+        <svg class="mochi-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M16 50 C16 26, 64 26, 64 50 C64 64, 54 68, 40 68 C26 68, 16 64, 16 50 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="3"/>
+          <circle cx="40" cy="22" r="10" fill="#4ADE80" stroke="#3A2539" stroke-width="2.5"/>
+          <path d="M38 12 Q41 6 46 10" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M15 48 Q8 42 12 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M65 48 Q72 42 68 37" fill="none" stroke="#3A2539" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="30" cy="46" r="3.4" fill="#3A2539"/><circle cx="29" cy="44.8" r="1.2" fill="#FFF"/>
+          <circle cx="50" cy="46" r="3.4" fill="#3A2539"/><circle cx="49" cy="44.8" r="1.2" fill="#FFF"/>
+          <ellipse cx="23" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <ellipse cx="57" cy="52" rx="4.2" ry="2.4" fill="#FF9EBB"/>
+          <path d="M35 51 Q37.5 54.5 40 51 Q42.5 54.5 45 51" fill="none" stroke="#3A2539" stroke-width="2.3" stroke-linecap="round"/>
+        </svg>
+        <div class="mochi-shadow"></div>
+        <div class="mochi-tag">🍇 샤인머스캣</div>
       </div>
     </div>
+
     <div class="hero-badges">
       <span class="h-badge">📅 12.24(목) 09:00 ~ 11:30</span>
       <span class="h-badge">📝 접수: 호연관 3층 기술실 (가정실 맞은편)</span>
@@ -889,8 +1128,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
         </div>
         <textarea id="batch-sms-text" class="sms-preview" style="margin-top:8px;" placeholder="단체 문자 내용을 직접 수정할 수 있어요"></textarea>
         <div class="ctrl-row">
-          <a class="small-btn pink" id="btn-batch-sms" href="#">📩 다음 조 단체 문자 (외부 웹용)</a>
-          <button type="button" class="small-btn" id="btn-batch-mark">📞 다음 조 전체 연락완료 처리</button>
+          <a class="small-btn pink" href="prompt:PRISM 요거트 찹쌀떡 미니앱에서 다음 조 대기자들에게 입장 안내 전화 돌려줘" id="btn-pickle-call">📞 피클 AI로 다음 조 전화 돌리기</a>
+          <a class="small-btn" id="btn-batch-sms" href="#">📩 다음 조 단체 문자 (외부 웹용)</a>
+          <button type="button" class="small-btn" id="btn-batch-mark">✅ 다음 조 전체 연락완료 처리</button>
         </div>
       </div>
 
@@ -1558,10 +1798,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
       const groupMsg = '[신목고 PRISM] 요거트 찹쌀떡 체험 입장 ' + callAheadMins + '분 전입니다! (' + batch.map((x) => '#' + String(x.num).padStart(2, '0')).join(', ') + ') 호연관 3층 끝 가정실 앞으로 와주세요! (순서 미루기 불가)';
       $('batch-sms-text').value = groupMsg;
       $('btn-batch-sms').href = 'sms:' + batchPhones + '?body=' + encodeURIComponent(groupMsg);
+      localStorage.setItem('prism_call_queue', JSON.stringify({
+        mins: callAheadMins,
+        targets: batch.map((x) => ({ num: x.num, name: x.name, people: x.people, phone: x.phone }))
+      }));
     } else {
       $('batch-summary-text').textContent = '현재 새로 호출할 대기 팀이 없어요.';
       $('batch-sms-text').value = '';
       $('btn-batch-sms').href = '#';
+      localStorage.removeItem('prism_call_queue');
     }
     $('batch-sms-text').oninput = () => {
       if (batchPhones) {
@@ -1776,9 +2021,48 @@ input[type="text"], input[type="tel"], input[type="password"] {
     });
   }
 
+  // Curtain & Confetti & Mochi tap animations
+  function launchConfetti(count) {
+    const emojis = ['✨', '🍡', '🫐', '🥭', '🍇', '🌸', '💖'];
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'confetti-piece';
+      el.textContent = emojis[i % emojis.length];
+      el.style.left = Math.round(Math.random() * 96) + 'vw';
+      el.style.animationDuration = (1.6 + Math.random() * 1.4).toFixed(2) + 's';
+      el.style.animationDelay = (Math.random() * 0.45).toFixed(2) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+  }
+
+  function playCurtain() {
+    const ov = $('curtain-overlay');
+    ov.classList.remove('open');
+    ov.classList.remove('hidden');
+    void ov.offsetWidth;
+    setTimeout(() => {
+      ov.classList.add('open');
+      launchConfetti(16);
+      setTimeout(() => ov.classList.add('hidden'), 1350);
+    }, 220);
+  }
+
+  $('btn-replay-curtain').addEventListener('click', playCurtain);
+
+  document.querySelectorAll('[data-mochi]').forEach((el) => {
+    el.addEventListener('click', () => {
+      el.classList.remove('super-hop');
+      void el.offsetWidth;
+      el.classList.add('super-hop');
+      launchConfetti(5);
+    });
+  });
+
   updatePeopleUI();
   refreshBadge();
   refreshGate();
+  playCurtain();
   setInterval(refreshGate, 1000);
 })();
 </script>
