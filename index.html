@@ -2155,16 +2155,34 @@ input[type="text"], input[type="tel"], input[type="password"] {
         await syncFromFirebase(true);
       } catch (netErr) {}
 
-      // Optimistic concurrency check: prevent simultaneous oversell or duplicate phone
+      // Optimistic concurrency check: walk entries in chronological order so ONLY the later entry exceeding stock rolls back
       const verifyEntries = loadEntries();
-      const stAfter = getStockStatus();
-      const overSold =
-        (qty.blueberry > 0 && stAfter.remaining.blueberry < 0) ||
-        (qty.mango > 0 && stAfter.remaining.mango < 0) ||
-        (qty.muscat > 0 && stAfter.remaining.muscat < 0);
+      const limits = loadLimits();
+      const cumUsed = { blueberry: 0, mango: 0, muscat: 0 };
+      let exceededOnMine = false;
+      for (let i = 0; i < verifyEntries.length; i++) {
+        const it = verifyEntries[i];
+        if (it.status === 'canceled') continue;
+        const nextB = cumUsed.blueberry + (it.blueberry || 0);
+        const nextM = cumUsed.mango + (it.mango || 0);
+        const nextS = cumUsed.muscat + (it.muscat || 0);
+        if (it.id === entry.id) {
+          if (
+            ((it.blueberry || 0) > 0 && nextB > limits.blueberry) ||
+            ((it.mango || 0) > 0 && nextM > limits.mango) ||
+            ((it.muscat || 0) > 0 && nextS > limits.muscat)
+          ) {
+            exceededOnMine = true;
+          }
+          break;
+        }
+        cumUsed.blueberry = nextB;
+        cumUsed.mango = nextM;
+        cumUsed.muscat = nextS;
+      }
       const samePhones = verifyEntries.filter((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
       const lostRace =
-        overSold ||
+        exceededOnMine ||
         (samePhones.length > 1 && samePhones[0].id !== entry.id);
       if (lostRace) {
         localStorage.removeItem(PREFIX + entry.id);
@@ -2173,8 +2191,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           await syncFromFirebase(true);
         } catch (delErr) {}
         updateMochiHint();
-        err.textContent = overSold
-          ? '앗! 방금 다른 분이 마지막 수량을 먼저 접수했어요. 남은 수량을 다시 확인해 주세요!'
+        err.textContent = exceededOnMine
+          ? '앗! 방금 다른 분이 먼저 접수해서 남은 재고가 부족해요. 수량을 다시 확인해 주세요!'
           : '이미 접수된 전화번호예요!';
         return;
       }
