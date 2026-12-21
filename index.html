@@ -1098,6 +1098,24 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <button type="button" class="submit-btn" id="btn-next-person">🔍 내 대기 현황 바로 확인하기</button>
       </div>
     </div>
+
+    <!-- General Q&A Board & Direct Phone (for non-reservers too!) -->
+    <div class="card" id="qna-card-signup">
+      <h2 class="sec-title">📌 예약 전 · 이외 문의하는 곳</h2>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;line-height:1.45;">
+        예약을 아직 안 했거나 기타 궁금한 점은 아래 게시판에 남겨 주세요! 급한 문의는 전화로도 받을 수 있어요.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <a href="tel:01037746052" class="small-btn pink" style="text-decoration:none;">📞 이외 문의: 010-3774-6052</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="qna-author" placeholder="닉네임 또는 학반 (선택)" maxlength="16" style="flex:1;min-width:130px;">
+        <input type="text" id="qna-question" placeholder="궁금한 점을 적어 주세요 (예: 알레르기, 마감 여부 등)" maxlength="150" style="flex:2;min-width:190px;">
+        <button type="button" class="small-btn pink" id="btn-qna-post" style="min-width:74px;justify-content:center;">등록</button>
+      </div>
+      <div class="error-msg" id="qna-err"></div>
+      <div id="qna-public-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+    </div>
   </section>
 
   <!-- LOOKUP VIEW (CatchTable style) -->
@@ -1145,6 +1163,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
           <button type="button" class="small-btn pink" id="btn-chat-send" style="min-width:74px;justify-content:center;">전송</button>
         </div>
       </div>
+    </div>
+
+    <div class="card" id="qna-card-lookup">
+      <h2 class="sec-title">📌 이외 문의하는 곳 (비예약자도 가능)</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="font-size:13px;color:var(--muted);font-weight:600;">기타 문의는 게시판이나 전화로 편하게 연락 주세요!</span>
+        <a href="tel:01037746052" class="small-btn pink" style="text-decoration:none;min-height:34px;font-size:12.5px;">📞 010-3774-6052</a>
+      </div>
+      <div id="qna-lookup-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </section>
 
@@ -1272,6 +1299,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
+      <!-- Admin General Q&A Board Management -->
+      <div class="card" style="margin-top:14px;">
+        <div style="font-family:'Jua',sans-serif;font-size:18px;">📌 기타 문의 게시판 답변하기</div>
+        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+          예약 전·비예약자가 남긴 공개 질문에 답글을 달거나 삭제할 수 있어요.
+        </div>
+        <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
       <!-- 2-Step Danger Reset Box -->
       <div class="card" style="margin-top:14px;border-color:var(--danger);">
         <div style="font-family:'Jua',sans-serif;font-size:18px;color:var(--danger);">🗑️ 테스트 데이터 전체 초기화</div>
@@ -1303,6 +1339,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   const CFG_LIMITS_KEY = 'prism_cfg_limits';
   const CFG_STAGE_KEY = 'prism_cfg_stage';
   const CHAT_PREFIX = 'prism_chat_';
+  const QNA_PREFIX = 'prism_qna_';
   const ADMIN_PIN = '087922';
   const FB_BASE = 'https://prism2-9e1ea-default-rtdb.asia-southeast1.firebasedatabase.app/prism';
   let lastFbSnapshot = '';
@@ -1342,7 +1379,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       const toDel = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX))) toDel.push(k);
+        if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX))) toDel.push(k);
       }
       toDel.forEach((k) => localStorage.removeItem(k));
 
@@ -1358,6 +1395,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
           if (th && th.entryId) localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
         });
       }
+      if (data.qna && typeof data.qna === 'object') {
+        Object.keys(data.qna).forEach((id) => {
+          const q = data.qna[id];
+          if (q && q.id) localStorage.setItem(QNA_PREFIX + q.id, JSON.stringify(q));
+        });
+      }
       if (data.config && typeof data.config === 'object') {
         if (data.config.gate) localStorage.setItem(CFG_GATE_KEY, data.config.gate);
         if (data.config.limits) localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(data.config.limits));
@@ -1368,6 +1411,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       refreshGate();
       renderStageTrackers();
       updateMochiHint();
+      renderQna();
       if (!$('view-lookup').classList.contains('hidden')) {
         if (($('inp-lookup').value || '').trim()) renderLookup();
         renderChats();
@@ -1375,9 +1419,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
       if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
         const ae = document.activeElement;
         const typingInAdminChat = ae && $('admin-chat-list') && $('admin-chat-list').contains(ae);
+        const typingInAdminQna = ae && $('admin-qna-list') && $('admin-qna-list').contains(ae);
         const typingInQueue = ae && $('queue-list') && $('queue-list').contains(ae);
         if (!typingInQueue) renderStaff();
         if (!typingInAdminChat) renderChats();
+        if (!typingInAdminQna) renderAdminQna();
       }
     } catch (e) {
     } finally {
@@ -1611,7 +1657,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     else {
       $('pin-gate').classList.toggle('hidden', adminUnlocked);
       $('admin-main').classList.toggle('hidden', !adminUnlocked);
-      if (adminUnlocked) renderStaff();
+      if (adminUnlocked) { renderStaff(); renderAdminQna(); }
     }
   }
 
@@ -1776,6 +1822,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
       $('pin-gate').classList.add('hidden');
       $('admin-main').classList.remove('hidden');
       renderStaff();
+      renderAdminQna();
     } else {
       $('pin-error').textContent = '비밀번호가 맞지 않아요.';
     }
@@ -2767,16 +2814,171 @@ input[type="text"], input[type="tel"], input[type="password"] {
     renderChats();
   });
 
+  function loadQna() {
+    const arr = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(QNA_PREFIX)) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.id) arr.push(obj);
+        } catch (e) {}
+      }
+    }
+    return arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  function saveQnaItem(item) {
+    localStorage.setItem(QNA_PREFIX + item.id, JSON.stringify(item));
+    fbPut('qna/' + item.id, item);
+  }
+
+  function deleteQnaItem(id) {
+    localStorage.removeItem(QNA_PREFIX + id);
+    try {
+      fetch(FB_BASE + '/qna/' + encodeURIComponent(id) + '.json', { method: 'DELETE' }).catch(() => {});
+    } catch (e) {}
+  }
+
+  function buildQnaPublicCard(item) {
+    const box = document.createElement('div');
+    box.style.cssText = 'padding:10px 12px;border-radius:14px;background:var(--surface-soft);border:1.5px solid var(--border);';
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;';
+    const who = document.createElement('span');
+    who.style.cssText = 'font-size:12.5px;font-weight:800;color:var(--pink);';
+    who.textContent = '🙋 ' + (item.author || '익명');
+    const st = document.createElement('span');
+    st.style.cssText = 'font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;' +
+      (item.answer ? 'background:var(--green-soft);color:var(--ok);' : 'background:var(--mango-soft);color:var(--ink);');
+    st.textContent = item.answer ? '답변 완료' : '답변 대기';
+    top.append(who, st);
+
+    const qEl = document.createElement('div');
+    qEl.style.cssText = 'font-size:13.5px;font-weight:700;line-height:1.45;';
+    qEl.textContent = 'Q. ' + item.question;
+    box.append(top, qEl);
+
+    if (item.answer) {
+      const aEl = document.createElement('div');
+      aEl.style.cssText = 'margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--surface);border:1.5px solid var(--border);font-size:13px;font-weight:700;color:var(--ink);line-height:1.45;';
+      aEl.textContent = '🛡️ PRISM 답변: ' + item.answer;
+      box.appendChild(aEl);
+    }
+    return box;
+  }
+
+  function renderQna() {
+    const items = loadQna();
+    [$('qna-public-list'), $('qna-lookup-list')].forEach((container) => {
+      if (!container) return;
+      container.textContent = '';
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:12.5px;color:var(--muted);font-weight:600;text-align:center;padding:8px;';
+        empty.textContent = '아직 등록된 기타 문의가 없어요.';
+        container.appendChild(empty);
+        return;
+      }
+      items.forEach((item) => container.appendChild(buildQnaPublicCard(item)));
+    });
+  }
+
+  function renderAdminQna() {
+    const box = $('admin-qna-list');
+    if (!box) return;
+    box.textContent = '';
+    const items = loadQna();
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-box';
+      empty.textContent = '등록된 기타 문의가 없습니다.';
+      box.appendChild(empty);
+      return;
+    }
+    items.forEach((item) => {
+      const card = document.createElement('div');
+      card.style.cssText = 'padding:12px;border-radius:16px;background:var(--surface-soft);border:2px solid var(--border);';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;';
+      const who = document.createElement('strong');
+      who.style.fontSize = '13.5px';
+      who.textContent = '🙋 ' + (item.author || '익명');
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'small-btn danger';
+      delBtn.style.cssText = 'min-height:30px;padding:0 10px;font-size:12px;';
+      delBtn.textContent = '🗑️ 삭제';
+      delBtn.addEventListener('click', () => {
+        deleteQnaItem(item.id);
+        renderQna();
+        renderAdminQna();
+        showToast('문의를 삭제했어요.');
+      });
+      head.append(who, delBtn);
+
+      const qEl = document.createElement('div');
+      qEl.style.cssText = 'font-size:13.5px;font-weight:700;margin-bottom:8px;';
+      qEl.textContent = 'Q. ' + item.question;
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '답변 입력 (예: 호연관 3층 기술실로 오시면 됩니다!)';
+      inp.value = item.answer || '';
+      inp.style.flex = '1';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'small-btn pink';
+      saveBtn.style.cssText = 'min-height:38px;min-width:74px;justify-content:center;';
+      saveBtn.textContent = '답변 저장';
+      saveBtn.addEventListener('click', () => {
+        item.answer = inp.value.trim();
+        saveQnaItem(item);
+        renderQna();
+        renderAdminQna();
+        showToast('답변을 등록했어요!');
+      });
+      row.append(inp, saveBtn);
+      card.append(head, qEl, row);
+      box.appendChild(card);
+    });
+  }
+
+  $('btn-qna-post').addEventListener('click', () => {
+    const q = $('qna-question').value.trim();
+    if (!q) {
+      $('qna-err').textContent = '궁금한 내용을 입력해 주세요!';
+      return;
+    }
+    $('qna-err').textContent = '';
+    const item = {
+      id: 'qna_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      author: $('qna-author').value.trim() || '익명',
+      question: q,
+      answer: '',
+      createdAt: Date.now()
+    };
+    saveQnaItem(item);
+    $('qna-question').value = '';
+    renderQna();
+    if (adminUnlocked) renderAdminQna();
+    showToast('📌 문의가 등록되었어요!');
+  });
+
   function refreshAll() {
     refreshBadge();
     refreshGate();
     renderStageTrackers();
     updateMochiHint();
     renderChats();
+    renderQna();
     if (!$('view-lookup').classList.contains('hidden')) renderLookup();
     if (adminUnlocked) {
       renderAdminControls();
       renderStaff();
+      renderAdminQna();
     }
     showToast('🔄 최신 상태로 새로고침했어요!');
   }
@@ -2800,7 +3002,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const toDel = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k === 'prism_call_queue')) {
+      if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX) || k === 'prism_call_queue')) {
         toDel.push(k);
       }
     }
@@ -2827,6 +3029,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   refreshGate();
   renderStageTrackers();
   renderChats();
+  renderQna();
   playCurtain();
   syncFromFirebase(true);
   window.addEventListener('storage', (e) => {
