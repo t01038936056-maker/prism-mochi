@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PRISM 요거트 찹쌀떡 접수</title>
+<style>
+/*
+ * Three things this page could be:
+ * 1) A retro mochi shop counter ticket machine (striped awning, mechanical number buttons).
+ * 2) A school festival chalkboard & neon marker booth sign (deep green board with bright chalk).
+ * 3) A pastel kawaii dessert booth invitation & CatchTable-style ticket card (soft strawberry-milk cream ground, rounded sticker borders, cute SVG mochi characters, Jua + Pretendard).
+ *
+ * Chosen: (3) 아기자기한 PRISM 요거트 과일 찹쌀떡 디저트 부스 — #FFF6F9 strawberry-cream ground (#1A1423 in dark mode) with rounded #3A2539 sticker borders, pastel fruit cards, and Jua display font.
+ */
+
+:root {
+  --bg: #FFF6F9;
+  --surface: #FFFFFF;
+  --surface-soft: #FFF9EC;
+  --ink: #3A2539;
+  --muted: #7B6579;
+  --border: #3A2539;
+  --shadow: #F3C6D8;
+  --pink: #FF5C93;
+  --pink-soft: #FFE6F0;
+  --blue: #6D6AFE;
+  --blue-soft: #EEF0FF;
+  --mango: #F59E0B;
+  --mango-soft: #FFF5D6;
+  --green: #22C55E;
+  --green-soft: #E7FCEB;
+  --danger: #E11D48;
+  --danger-soft: #FFE4E9;
+  --radius: 22px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1A1423;
+    --surface: #261E33;
+    --surface-soft: #312642;
+    --ink: #FFF5FA;
+    --muted: #C4B0C8;
+    --border: #5E4A75;
+    --shadow: #0E0A14;
+    --pink: #FF6FA0;
+    --pink-soft: #402035;
+    --blue: #8B89FF;
+    --blue-soft: #26274D;
+    --mango: #FBBF24;
+    --mango-soft: #3D3016;
+    --green: #4ADE80;
+    --green-soft: #193826;
+    --danger: #FB7185;
+    --danger-soft: #421B26;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  background-image: radial-gradient(var(--shadow) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.wrap {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 14px 14px calc(36px + env(safe-area-inset-bottom));
+}
+
+.hero {
+  background: var(--surface);
+  border: 2.5px solid var(--border);
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--shadow);
+  padding: 18px 16px 16px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.awning {
+  position: absolute; top: 0; left: 0; right: 0; height: 14px;
+  background: repeating-linear-gradient(90deg, #FF5C93 0 28px, #FFD166 28px 56px, #6EE7B7 56px 84px, #A5B4FC 84px 112px);
+  border-bottom: 2px solid var(--border);
+}
+
+.hero-inner {
+  margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+
+.hero-text { flex: 1 1 auto; min-width: 0; }
+
+.club-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--pink-soft); color: var(--pink);
+  border: 2px solid var(--border); border-radius: 999px;
+  padding: 3px 11px; font-family: 'Jua', sans-serif; font-size: 13.5px;
+}
+
+.hero h1 {
+  font-family: 'Jua', sans-serif;
+  font-size: clamp(23px, 5.2vw, 31px);
+  margin: 8px 0 4px; line-height: 1.2;
+}
+
+.hero-sub { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+
+.mascot-box {
+  flex: 0 0 auto; width: 78px; height: 78px;
+  background: var(--surface-soft); border: 2px solid var(--border);
+  border-radius: 20px; display: flex; align-items: center; justify-content: center;
+}
+
+.hero-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.h-badge {
+  background: var(--surface-soft); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 4px 10px; font-size: 12.5px; font-weight: 700;
+}
+
+/* 3-Tab Mode Switch */
+.mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-btn {
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 2.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  box-shadow: 0 4px 0 var(--shadow);
+}
+
+.mode-btn.active { background: var(--pink); color: #FFFFFF; }
+
+.count-pill {
+  background: var(--surface); color: var(--pink);
+  font-family: 'Pretendard', sans-serif; font-size: 11.5px; font-weight: 800;
+  padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--border);
+}
+
+.card {
+  background: var(--surface);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 18px 16px;
+  margin-bottom: 14px;
+}
+
+.sec-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 19px;
+  margin: 0 0 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* Directions / Map Highlight */
+.loc-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 600px) {
+  .loc-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.loc-box {
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.loc-box.tech { background: var(--mango-soft); }
+.loc-box.home { background: var(--pink-soft); }
+
+.loc-tag {
+  display: inline-block;
+  font-family: 'Jua', sans-serif;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-bottom: 5px;
+}
+
+.loc-name { font-family: 'Jua', sans-serif; font-size: 19px; }
+.loc-desc { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+
+.floor-svg-wrap {
+  background: var(--surface-soft);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.map-toggle-btn {
+  width: 100%;
+  min-height: 44px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.school-map-img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  margin-top: 10px;
+  display: block;
+}
+
+/* Steps */
+.steps-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 600px) { .steps-grid { grid-template-columns: repeat(3, 1fr); } }
+.step-box {
+  background: var(--surface-soft); border: 2px solid var(--border);
+  border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 600;
+}
+.step-num {
+  display: inline-block; font-family: 'Jua', sans-serif;
+  background: var(--pink); color: #fff; border-radius: 999px;
+  padding: 1px 8px; font-size: 12px; margin-bottom: 4px;
+}
+
+/* Live Queue Progress */
+.live-card {
+  background: var(--blue-soft);
+  border: 2.5px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.live-top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+  font-size: 14.5px; font-weight: 700; margin-bottom: 8px;
+}
+.prog-track {
+  height: 14px; background: var(--surface); border: 2px solid var(--border);
+  border-radius: 999px; overflow: hidden;
+}
+.prog-fill {
+  height: 100%; background: linear-gradient(90deg, #FF5C93, #FFB800);
+  width: 0%; transition: width 0.3s ease;
+}
+.live-sub { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+
+/* Gate */
+.gate-card { text-align: center; padding: 28px 18px; }
+.gate-title { font-family: 'Jua', sans-serif; font-size: 25px; margin: 8px 0 6px; }
+.countdown-box {
+  display: inline-block; background: var(--pink-soft); border: 2.5px solid var(--border);
+  border-radius: 18px; padding: 14px 24px; margin: 12px 0;
+  font-family: 'Jua', sans-serif; font-size: clamp(26px, 6vw, 36px); color: var(--pink);
+}
+
+/* Form */
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+.field-label {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-family: 'Jua', sans-serif; font-size: 18px; margin-bottom: 8px;
+}
+.field-hint { font-family: 'Pretendard', sans-serif; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.two-col { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+
+input[type="text"], input[type="tel"], input[type="password"] {
+  width: 100%; min-height: 48px; padding: 11px 14px;
+  font-size: 16px; font-weight: 600; font-family: inherit;
+  color: var(--ink); background: var(--bg);
+  border: 2px solid var(--border); border-radius: 14px; outline: none;
+}
+
+.people-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip-btn {
+  min-width: 54px; min-height: 44px; padding: 0 13px;
+  border: 2px solid var(--border); border-radius: 12px;
+  background: var(--bg); color: var(--ink); font-size: 15px; font-weight: 700;
+  font-family: inherit; cursor: pointer;
+}
+.chip-btn.active { background: var(--pink); color: #FFFFFF; }
+
+.stepper {
+  display: inline-flex; align-items: center; border: 2px solid var(--border);
+  border-radius: 12px; background: var(--bg); overflow: hidden; margin-left: auto;
+}
+.stepper button {
+  width: 42px; height: 42px; border: 0; background: transparent;
+  color: var(--ink); font-size: 20px; font-weight: 800; cursor: pointer;
+}
+.stepper span { min-width: 42px; text-align: center; font-size: 15.5px; font-weight: 800; }
+
+.flavor-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .flavor-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.flavor-card {
+  border: 2px solid var(--border); border-radius: 18px; padding: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+@media (min-width: 640px) {
+  .flavor-card { flex-direction: column; align-items: stretch; text-align: center; }
+}
+.flavor-card.blueberry { background: var(--blue-soft); }
+.flavor-card.mango { background: var(--mango-soft); }
+.flavor-card.muscat { background: var(--green-soft); }
+
+.flavor-info { display: flex; align-items: center; gap: 10px; text-align: left; }
+@media (min-width: 640px) { .flavor-info { flex-direction: column; text-align: center; gap: 6px; } }
+.flavor-title { font-family: 'Jua', sans-serif; font-size: 18px; }
+.flavor-desc { font-size: 12px; font-weight: 600; color: var(--muted); }
+.flavor-stock {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+.flavor-stock.soldout { background: var(--danger-soft); color: var(--danger); }
+
+.flavor-ctrl {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 2px;
+}
+.flavor-ctrl button {
+  width: 40px; height: 40px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--ink); font-size: 20px; font-weight: 800; cursor: pointer;
+}
+.flavor-qty { min-width: 26px; text-align: center; font-size: 17px; font-weight: 800; }
+
+.agree-box {
+  background: var(--surface-soft); border: 2px solid var(--border);
+  border-radius: 14px; padding: 12px; font-size: 13px; font-weight: 600;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.agree-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.agree-label input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--pink); flex: 0 0 auto; }
+
+.error-msg { color: var(--danger); font-size: 13.5px; font-weight: 700; margin-top: 8px; min-height: 18px; }
+
+.submit-btn {
+  width: 100%; min-height: 54px; border: 2.5px solid var(--border); border-radius: 18px;
+  background: var(--pink); color: #FFFFFF; font-family: 'Jua', sans-serif;
+  font-size: 20px; cursor: pointer; box-shadow: 0 5px 0 var(--border);
+}
+
+/* Ticket / CatchTable Style Card */
+.ticket-card { text-align: center; padding: 22px 16px; }
+.ticket-num {
+  display: inline-block; font-family: 'Jua', sans-serif; font-size: 52px; line-height: 1;
+  color: var(--pink); background: var(--pink-soft); border: 2.5px solid var(--border);
+  border-radius: 18px; padding: 12px 28px; margin: 8px 0 12px;
+}
+.eta-highlight {
+  background: var(--mango-soft); border: 2px solid var(--border);
+  border-radius: 16px; padding: 14px; margin: 10px 0 14px;
+}
+.eta-big { font-family: 'Jua', sans-serif; font-size: 26px; margin: 4px 0; }
+.ticket-summary {
+  background: var(--bg); border: 2px dashed var(--border); border-radius: 16px;
+  padding: 14px; margin: 12px 0 16px; text-align: left; font-size: 14.5px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* Admin View */
+.pin-card { max-width: 420px; margin: 12px auto; text-align: center; }
+.admin-controls { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
+@media (min-width: 640px) { .admin-controls { grid-template-columns: 1fr 1fr; } }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.small-btn {
+  min-height: 40px; padding: 0 12px; border: 2px solid var(--border); border-radius: 11px;
+  background: var(--bg); color: var(--ink); font-size: 13.5px; font-weight: 700;
+  font-family: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+}
+.small-btn.on { background: var(--green-soft); }
+.small-btn.pink { background: var(--pink-soft); }
+.small-btn.danger { background: var(--danger-soft); color: var(--danger); }
+
+.batch-call-card {
+  background: var(--pink-soft);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+.stat-box {
+  background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
+  padding: 12px; box-shadow: 0 4px 0 var(--shadow);
+}
+.stat-label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.stat-val { font-family: 'Jua', sans-serif; font-size: 22px; margin-top: 2px; }
+
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+.filter-chip {
+  min-height: 40px; padding: 0 13px; border: 2px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 700;
+  font-family: inherit; cursor: pointer;
+}
+.filter-chip.active { background: var(--ink); color: var(--bg); }
+.export-link {
+  margin-left: auto; min-height: 40px; padding: 0 13px; border: 2px solid var(--border);
+  border-radius: 999px; background: var(--surface-soft); color: var(--ink);
+  font-size: 13.5px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;
+}
+
+.queue-list { display: flex; flex-direction: column; gap: 12px; }
+.q-item {
+  background: var(--surface); border: 2.5px solid var(--border);
+  border-radius: 18px; box-shadow: 0 4px 0 var(--shadow); padding: 14px;
+}
+.q-item.done { opacity: 0.65; }
+.q-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.q-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.q-no { font-family: 'Jua', sans-serif; font-size: 20px; color: var(--pink); }
+.q-name { font-size: 17.5px; font-weight: 800; }
+.q-people {
+  font-size: 13px; font-weight: 700; background: var(--surface-soft);
+  border: 1.5px solid var(--border); border-radius: 8px; padding: 2px 8px;
+}
+.q-eta-pill {
+  font-size: 12.5px; font-weight: 800; background: var(--mango-soft);
+  border: 1.5px solid var(--border); border-radius: 8px; padding: 2px 8px;
+}
+.status-badge {
+  font-size: 12.5px; font-weight: 800; padding: 4px 10px;
+  border-radius: 999px; border: 1.5px solid var(--border);
+}
+.status-waiting { background: var(--mango-soft); }
+.status-called { background: var(--blue-soft); }
+.status-entered { background: var(--green-soft); }
+.status-canceled { background: var(--danger-soft); }
+
+.q-details {
+  display: flex; flex-wrap: wrap; gap: 8px 14px;
+  font-size: 14px; font-weight: 600; margin-bottom: 10px; align-items: center;
+}
+.q-phone { color: var(--blue); font-weight: 800; text-decoration: underline; }
+
+.sms-box {
+  background: var(--bg); border: 1.5px solid var(--border); border-radius: 14px;
+  padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.sms-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sms-link {
+  min-height: 38px; padding: 0 11px; border: 1.5px solid var(--border);
+  border-radius: 10px; background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;
+}
+.sms-link.primary { background: var(--pink-soft); }
+.sms-preview {
+  font-size: 12.5px; line-height: 1.4; color: var(--ink);
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 8px 10px;
+  width: 100%; min-height: 62px; font-family: inherit; font-weight: 600;
+  resize: vertical;
+}
+
+.stock-inputs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
+}
+.stock-item label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.stock-item input {
+  width: 100%; min-height: 40px; padding: 6px 8px; font-size: 15px; font-weight: 800;
+  border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--ink);
+  text-align: center;
+}
+
+.q-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.act-btn {
+  min-height: 44px; padding: 0 12px; border: 2px solid var(--border); border-radius: 12px;
+  background: var(--bg); color: var(--ink); font-size: 14px; font-weight: 700;
+  font-family: inherit; cursor: pointer; flex: 1 1 auto;
+}
+.act-btn.call { background: var(--blue-soft); }
+.act-btn.enter { background: var(--green-soft); }
+.act-btn.cancel { background: var(--danger-soft); color: var(--danger); }
+
+.empty-box {
+  background: var(--surface); border: 2px dashed var(--border); border-radius: 18px;
+  padding: 28px 16px; text-align: center; color: var(--muted); font-weight: 600;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 100;
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="awning"></div>
+    <div class="hero-inner">
+      <div class="hero-text">
+        <span class="club-pill">✨ 신목고 제37회 새나무제 · PRISM</span>
+        <h1>요거트 과일 찹쌀떡 부스</h1>
+        <div class="hero-sub">상큼달콤 과일과 꾸덕 요거트를 내 손으로 직접 감싸는 무료 체험!</div>
+      </div>
+      <div class="mascot-box" aria-hidden="true">
+        <svg viewBox="0 0 80 80" width="64" height="64">
+          <ellipse cx="40" cy="66" rx="28" ry="6" fill="#F3C6D8"/>
+          <path d="M16 48 C16 28, 64 28, 64 48 C64 60, 54 64, 40 64 C26 64, 16 60, 16 48 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="3"/>
+          <circle cx="40" cy="24" r="10" fill="#FF5C93" stroke="#3A2539" stroke-width="2.5"/>
+          <path d="M37 15 Q40 9 45 13" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="31" cy="46" r="2.6" fill="#3A2539"/>
+          <circle cx="49" cy="46" r="2.6" fill="#3A2539"/>
+          <ellipse cx="26" cy="51" rx="3.5" ry="2" fill="#FF9EBB"/>
+          <ellipse cx="54" cy="51" rx="3.5" ry="2" fill="#FF9EBB"/>
+          <path d="M36 51 Q40 55 44 51" fill="none" stroke="#3A2539" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="hero-badges">
+      <span class="h-badge">📅 12.24(목) 09:00 ~ 11:30</span>
+      <span class="h-badge">📝 접수: 호연관 3층 기술실 (가정실 맞은편)</span>
+      <span class="h-badge">🍡 체험: 호연관 3층 가정실</span>
+      <span class="h-badge">🎁 무료 · 재료 소진 시 마감</span>
+    </div>
+  </header>
+
+  <nav class="mode-bar" aria-label="화면 전환">
+    <button type="button" class="mode-btn active" id="tab-signup">🍡 접수하기</button>
+    <button type="button" class="mode-btn" id="tab-lookup">🔍 내 대기 확인</button>
+    <button type="button" class="mode-btn" id="tab-staff">
+      🔒 관리자 <span class="count-pill" id="waiting-badge">0</span>
+    </button>
+  </nav>
+
+  <!-- SIGNUP VIEW -->
+  <section id="view-signup">
+    <!-- Directions Card -->
+    <div class="card">
+      <h2 class="sec-title">🗺️ 오시는 길 · 기술실 &amp; 가정실 위치</h2>
+      <div class="loc-grid">
+        <div class="loc-box tech">
+          <span class="loc-tag">STEP 1 · 현장 접수처</span>
+          <div class="loc-name">호연관 3층 · 기술실</div>
+          <div class="loc-desc">정문 들어와서 오른쪽 호연관 → 3층 끝, 가정실 맞은편!</div>
+        </div>
+        <div class="loc-box home">
+          <span class="loc-tag">STEP 2 · 찹쌀떡 체험실</span>
+          <div class="loc-name">호연관 3층 · 가정실</div>
+          <div class="loc-desc">기술실 바로 맞은편! 꿈학습카페 옆, 맨 남쪽 끝 교실!</div>
+        </div>
+      </div>
+
+      <div class="floor-svg-wrap">
+        <svg viewBox="0 0 600 130" width="100%" style="display:block;" aria-label="호연관 3층 기술실과 가정실 약도">
+          <rect x="10" y="14" width="580" height="58" rx="14" fill="#FFE6F0" stroke="#3A2539" stroke-width="2.2"/>
+          <rect x="10" y="80" width="580" height="36" rx="12" fill="#F3F4F6" stroke="#3A2539" stroke-width="2"/>
+
+          <text x="26" y="49" font-family="Jua, sans-serif" font-size="17" fill="#3A2539">3층</text>
+          <text x="26" y="103" font-family="Jua, sans-serif" font-size="14" fill="#7B6579">1~2층</text>
+
+          <text x="72" y="48" font-family="Pretendard, sans-serif" font-size="12.5" font-weight="700" fill="#7B6579">계단 · 상담복지부 · 공용교실 · 꿈학습카페 →</text>
+          <text x="85" y="103" font-family="Pretendard, sans-serif" font-size="12.5" font-weight="700" fill="#7B6579">정문 / 운동장 쪽 호연관 입구에서 계단·E/V로 3층 이동</text>
+
+          <rect x="330" y="23" width="122" height="40" rx="10" fill="#F59E0B" stroke="#3A2539" stroke-width="2"/>
+          <text x="391" y="48" text-anchor="middle" font-family="Jua, sans-serif" font-size="14.5" fill="#FFFFFF">📝 기술실 (접수)</text>
+
+          <rect x="460" y="23" width="122" height="40" rx="10" fill="#FF5C93" stroke="#3A2539" stroke-width="2"/>
+          <text x="521" y="48" text-anchor="middle" font-family="Jua, sans-serif" font-size="14.5" fill="#FFFFFF">🍡 가정실 (체험)</text>
+        </svg>
+      </div>
+
+      <button type="button" class="map-toggle-btn" id="btn-toggle-map">🗺️ 학교 전체 교실배치도 원본 보기</button>
+      <img src="school-map.jpg" alt="신목고등학교 2026 교실배치도" class="school-map-img hidden" id="school-map-img">
+    </div>
+
+    <!-- Step-by-step Booth Info -->
+    <div class="card">
+      <h2 class="sec-title">🌸 이렇게 참여해요!</h2>
+      <div class="steps-grid">
+        <div class="step-box">
+          <div class="step-num">STEP 1 · 접수</div>
+          <div>이름·인원·연락처와 원하는 찹쌀떡 맛을 골라 접수해요.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">STEP 2 · 호출 대기</div>
+          <div>한 번에 8명씩 진행! 내 차례 <strong>10분 전</strong>에 전화/문자를 드려요.</div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">STEP 3 · 가정실 입장</div>
+          <div>호연관 3층 끝 가정실로 와서 찹쌀떡을 만들어요!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown / Closed Gate -->
+    <div class="card gate-card hidden" id="gate-view">
+      <div style="font-size:40px;" id="gate-emoji">⏰</div>
+      <div class="gate-title" id="gate-title">12월 24일(목) 오전 9시에 접수가 열려요!</div>
+      <div id="gate-desc" style="color:var(--muted);font-weight:600;font-size:14.5px;">
+        제37회 새나무제 당일 오전 9시부터 선착순 접수를 시작합니다.
+      </div>
+      <div class="countdown-box" id="gate-countdown">00일 00:00:00</div>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:6px;">
+        문의: 010-3774-6052
+      </div>
+    </div>
+
+    <div id="signup-open-area">
+      <div class="live-card">
+        <div class="live-top">
+          <span>🍡 현재 대기: <strong id="live-wait-cnt">0팀 (0명)</strong></span>
+          <span>🕒 지금 접수 시 예상 입장: <strong id="live-eta-time">오전 09:00</strong></span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="live-prog-fill"></div></div>
+        <div class="live-sub" id="live-batch-sub">다음 입장 타임 (정원 8명) 자리가 여유 있어요!</div>
+      </div>
+
+      <form class="card" id="signup-form" novalidate>
+        <h2 class="sec-title">✍️ 신청서 작성</h2>
+
+        <div class="field two-col">
+          <div>
+            <div class="field-label"><label for="inp-name">이름</label></div>
+            <input type="text" id="inp-name" placeholder="예: 홍길동" autocomplete="off" maxlength="20">
+          </div>
+          <div>
+            <div class="field-label">
+              <label for="inp-class">학번/반</label>
+              <span class="field-hint">선택</span>
+            </div>
+            <input type="text" id="inp-class" placeholder="예: 1-3" autocomplete="off" maxlength="10">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>인원수</span>
+            <span class="field-hint">같이 들어갈 친구 포함</span>
+          </div>
+          <div class="people-row">
+            <button type="button" class="chip-btn active" data-people="1">1명</button>
+            <button type="button" class="chip-btn" data-people="2">2명</button>
+            <button type="button" class="chip-btn" data-people="3">3명</button>
+            <button type="button" class="chip-btn" data-people="4">4명</button>
+            <div class="stepper" aria-label="인원 직접 조절">
+              <button type="button" id="ppl-minus" aria-label="인원 줄이기">−</button>
+              <span id="ppl-val">1명</span>
+              <button type="button" id="ppl-plus" aria-label="인원 늘리기">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <label for="inp-phone">전화번호</label>
+            <span class="field-hint">10분 전 전화/문자용</span>
+          </div>
+          <input type="tel" id="inp-phone" placeholder="010-0000-0000" inputmode="numeric" maxlength="13">
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>원하는 찹쌀떡 맛 &amp; 수량 (인당 최대 1개)</span>
+            <span class="field-hint" id="mochi-total-hint">0 / 1개 선택</span>
+          </div>
+          <div class="flavor-grid">
+            <div class="flavor-card blueberry">
+              <div class="flavor-info">
+                <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+                  <path d="M8 30 C8 18, 40 18, 40 30 C40 38, 33 41, 24 41 C15 41, 8 38, 8 30 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="2.5"/>
+                  <circle cx="24" cy="16" r="7" fill="#6D6AFE" stroke="#3A2539" stroke-width="2.2"/>
+                  <circle cx="19" cy="30" r="1.8" fill="#3A2539"/>
+                  <circle cx="29" cy="30" r="1.8" fill="#3A2539"/>
+                  <path d="M21 33 Q24 36 27 33" fill="none" stroke="#3A2539" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <div class="flavor-title">블루베리</div>
+                  <div class="flavor-desc">상큼보라 알알이 과육</div>
+                  <span class="flavor-stock" id="stock-blueberry">남은 수량 50개</span>
+                </div>
+              </div>
+              <div class="flavor-ctrl">
+                <button type="button" data-flavor="blueberry" data-delta="-1">−</button>
+                <span class="flavor-qty" id="qty-blueberry">0</span>
+                <button type="button" data-flavor="blueberry" data-delta="1">+</button>
+              </div>
+            </div>
+
+            <div class="flavor-card mango">
+              <div class="flavor-info">
+                <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+                  <path d="M8 30 C8 18, 40 18, 40 30 C40 38, 33 41, 24 41 C15 41, 8 38, 8 30 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="2.5"/>
+                  <ellipse cx="24" cy="16" rx="8" ry="6.5" fill="#FBBF24" stroke="#3A2539" stroke-width="2.2"/>
+                  <circle cx="19" cy="30" r="1.8" fill="#3A2539"/>
+                  <circle cx="29" cy="30" r="1.8" fill="#3A2539"/>
+                  <path d="M21 33 Q24 36 27 33" fill="none" stroke="#3A2539" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <div class="flavor-title">망고</div>
+                  <div class="flavor-desc">달달한 골드 망고 크림</div>
+                  <span class="flavor-stock" id="stock-mango">남은 수량 50개</span>
+                </div>
+              </div>
+              <div class="flavor-ctrl">
+                <button type="button" data-flavor="mango" data-delta="-1">−</button>
+                <span class="flavor-qty" id="qty-mango">0</span>
+                <button type="button" data-flavor="mango" data-delta="1">+</button>
+              </div>
+            </div>
+
+            <div class="flavor-card muscat">
+              <div class="flavor-info">
+                <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+                  <path d="M8 30 C8 18, 40 18, 40 30 C40 38, 33 41, 24 41 C15 41, 8 38, 8 30 Z" fill="#FFFDF9" stroke="#3A2539" stroke-width="2.5"/>
+                  <circle cx="24" cy="16" r="7" fill="#4ADE80" stroke="#3A2539" stroke-width="2.2"/>
+                  <circle cx="19" cy="30" r="1.8" fill="#3A2539"/>
+                  <circle cx="29" cy="30" r="1.8" fill="#3A2539"/>
+                  <path d="M21 33 Q24 36 27 33" fill="none" stroke="#3A2539" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <div class="flavor-title">샤인머스캣</div>
+                  <div class="flavor-desc">톡 터지는 청포도 과즙</div>
+                  <span class="flavor-stock" id="stock-muscat">남은 수량 50개</span>
+                </div>
+              </div>
+              <div class="flavor-ctrl">
+                <button type="button" data-flavor="muscat" data-delta="-1">−</button>
+                <span class="flavor-qty" id="qty-muscat">0</span>
+                <button type="button" data-flavor="muscat" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="agree-box">
+            <div>🥛 <strong>알레르기 안내</strong>: 우유·그릭요거트(유제품), 찹쌀, 과일이 들어가요.</div>
+            <div>🚫 <strong>중복 참여 불가</strong>: 같은 전화번호로는 재신청할 수 없으며, <strong>일행 번호로 대신 신청하더라도 입장 시 도장 확인에서 이미 PRISM 도장이 있으면 참여할 수 없어요!</strong></div>
+            <label class="agree-label">
+              <input type="checkbox" id="chk-agree" checked>
+              <span>입장 <strong>10분 전 전화/문자</strong> 시 5분 내 호연관 3층 가정실로 이동하며, <strong>순서 미루기·중복 참여(PRISM 도장 소지자) 불가</strong>를 확인했어요. (문의 010-3774-6052)</span>
+            </label>
+          </div>
+          <div class="error-msg" id="form-error" role="alert"></div>
+        </div>
+
+        <button type="submit" class="submit-btn">🍡 접수 완료하고 대기번호 받기</button>
+      </form>
+
+      <div class="card ticket-card hidden" id="ticket-view">
+        <div style="font-size:15px;font-weight:700;color:var(--muted);">🎉 접수가 완료되었어요!</div>
+        <div class="ticket-num" id="tk-num">#01</div>
+        <div class="eta-highlight">
+          <div style="font-size:13px;font-weight:700;color:var(--muted);">예상 입장 시각 (호연관 3층 가정실)</div>
+          <div class="eta-big" id="tk-eta">오전 09:00 ~ 09:15</div>
+          <div id="tk-ahead" style="font-size:14px;font-weight:700;"></div>
+        </div>
+        <div style="font-size:13.5px;font-weight:700;color:var(--pink);margin-bottom:8px;">
+          📞 언제든 <strong>🔍 내 대기 확인</strong> 탭에서 내 순서를 다시 볼 수 있어요!
+        </div>
+        <div class="ticket-summary" id="tk-summary"></div>
+        <button type="button" class="submit-btn" id="btn-next-person">다음 사람 접수하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOOKUP VIEW (CatchTable style) -->
+  <section id="view-lookup" class="hidden">
+    <div class="card">
+      <h2 class="sec-title">🔍 내 대기번호 실시간 확인</h2>
+      <div style="font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:12px;">
+        접수할 때 입력한 <strong>전화번호 뒤 4자리</strong> 또는 <strong>이름</strong>을 입력하면 내 대기번호와 예상 입장 시각을 바로 볼 수 있어요!
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="inp-lookup" placeholder="예: 6052 또는 홍길동" autocomplete="off">
+        <button type="button" class="small-btn pink" id="btn-lookup" style="min-width:86px;justify-content:center;">조회</button>
+      </div>
+    </div>
+    <div id="lookup-results"></div>
+  </section>
+
+  <!-- ADMIN VIEW -->
+  <section id="view-staff" class="hidden">
+    <div class="card pin-card" id="pin-gate">
+      <div style="font-family:'Jua',sans-serif;font-size:23px;margin-bottom:6px;">🔒 스태프 관리자 인증</div>
+      <div style="font-size:14px;color:var(--muted);font-weight:600;margin-bottom:14px;">
+        접수자 명단·재고 설정·문자 발송은 관리자 비밀번호를 입력해야 열려요.
+      </div>
+      <input type="password" id="inp-pin" inputmode="numeric" placeholder="관리자 비밀번호 입력" maxlength="12" style="text-align:center;margin-bottom:10px;">
+      <div class="error-msg" id="pin-error"></div>
+      <button type="button" class="submit-btn" id="btn-pin-unlock">관리자 열기</button>
+    </div>
+
+    <div id="admin-main" class="hidden">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button type="button" class="small-btn" id="btn-admin-lock">🔒 관리자 잠그기</button>
+      </div>
+
+      <div class="card">
+        <div style="font-family:'Jua',sans-serif;font-size:18px;">🍡 맛별 총 준비 수량 (재고 한도)</div>
+        <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">
+          설정한 한도에서 이미 예약된 수량을 빼고 남은 수량만 신청자에게 열려요. (취소 시 자동 복구)
+        </div>
+        <div class="stock-inputs">
+          <div class="stock-item">
+            <label for="lim-bb">🫐 블루베리 한도</label>
+            <input type="number" id="lim-bb" min="0" max="999" value="50">
+          </div>
+          <div class="stock-item">
+            <label for="lim-mg">🥭 망고 한도</label>
+            <input type="number" id="lim-mg" min="0" max="999" value="50">
+          </div>
+          <div class="stock-item">
+            <label for="lim-ms">🍇 샤머 한도</label>
+            <input type="number" id="lim-ms" min="0" max="999" value="50">
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <button type="button" class="small-btn pink" id="btn-save-limits">💾 재고 한도 저장</button>
+          <span id="lim-remain-desc" style="font-size:12.5px;font-weight:700;color:var(--muted);"></span>
+        </div>
+      </div>
+      <div class="admin-controls">
+        <div class="card" style="margin-bottom:0;">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">🚪 접수 오픈 상태</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="cfg-status-desc">
+            자동: 12.24(목) 09:00 오픈
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn" id="btn-mode-auto">⏰ 목 09:00 자동</button>
+            <button type="button" class="small-btn" id="btn-mode-open">🟢 지금 바로 열기</button>
+            <button type="button" class="small-btn danger" id="btn-mode-closed">🔴 재료 소진 마감</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">⏱️ 타임당 소요 시간 (8명 기준)</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">
+            예상 입장 시각이 자동으로 재계산돼요.
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn" data-mins="10">10분</button>
+            <button type="button" class="small-btn" data-mins="15">15분</button>
+            <button type="button" class="small-btn" data-mins="20">20분</button>
+            <button type="button" class="small-btn" data-mins="25">25분</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Macro Call Box -->
+      <div class="batch-call-card">
+        <div style="font-family:'Jua',sans-serif;font-size:18px;">📢 다음 입장 조 (최대 8명) 일괄 호출</div>
+        <div style="font-size:13.5px;font-weight:600;margin:4px 0 8px;" id="batch-summary-text">
+          현재 대기 중인 팀이 없어요.
+        </div>
+        <div class="ctrl-row">
+          <span style="font-size:13px;font-weight:700;">안내 시간:</span>
+          <button type="button" class="small-btn on" data-callmins="10">10분 뒤</button>
+          <button type="button" class="small-btn" data-callmins="5">5분 뒤</button>
+          <button type="button" class="small-btn" data-callmins="15">15분 뒤</button>
+        </div>
+        <textarea id="batch-sms-text" class="sms-preview" style="margin-top:8px;" placeholder="단체 문자 내용을 직접 수정할 수 있어요"></textarea>
+        <div class="ctrl-row">
+          <a class="small-btn pink" id="btn-batch-sms" href="#">📩 다음 조 단체 문자 (외부 웹용)</a>
+          <button type="button" class="small-btn" id="btn-batch-mark">📞 다음 조 전체 연락완료 처리</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">현재 대기</div>
+          <div class="stat-val" id="st-waiting">0팀 (0명)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">🫐 블루베리 (대기)</div>
+          <div class="stat-val" id="st-bb">0개</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">🥭 망고 (대기)</div>
+          <div class="stat-val" id="st-mg">0개</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">🍇 샤머 (대기)</div>
+          <div class="stat-val" id="st-ms">0개</div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <button type="button" class="filter-chip active" data-filter="active">대기·호출</button>
+        <button type="button" class="filter-chip" data-filter="all">전체</button>
+        <button type="button" class="filter-chip" data-filter="entered">입장완료</button>
+        <button type="button" class="filter-chip" data-filter="canceled">취소</button>
+        <a class="export-link" id="btn-export" download="prism-mochi-queue.csv" href="#">CSV 저장</a>
+      </div>
+
+      <div class="queue-list" id="queue-list"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+(function () {
+  const PREFIX = 'prism_q_';
+  const CFG_GATE_KEY = 'prism_cfg_gate';
+  const CFG_MINS_KEY = 'prism_cfg_mins';
+  const CFG_LIMITS_KEY = 'prism_cfg_limits';
+  const ADMIN_PIN = '087922';
+  const OPEN_TS = new Date('2026-12-24T09:00:00+09:00').getTime();
+  const BASE_START_MIN = 9 * 60;
+  const BATCH_SIZE = 8;
+
+  let people = 1;
+  let qty = { blueberry: 0, mango: 0, muscat: 0 };
+  let currentFilter = 'active';
+  let cancelConfirmId = null;
+  let callAheadMins = 10;
+  let adminUnlocked = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => t.classList.add('hidden'), 2200);
+  }
+
+  function getGateMode() { return localStorage.getItem(CFG_GATE_KEY) || 'auto'; }
+  function getSlotMins() {
+    const n = Number(localStorage.getItem(CFG_MINS_KEY) || '15');
+    return n > 0 ? n : 15;
+  }
+  function getLimits() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CFG_LIMITS_KEY) || '{}');
+      return {
+        blueberry: Number.isFinite(Number(raw.blueberry)) ? Number(raw.blueberry) : 50,
+        mango: Number.isFinite(Number(raw.mango)) ? Number(raw.mango) : 50,
+        muscat: Number.isFinite(Number(raw.muscat)) ? Number(raw.muscat) : 50
+      };
+    } catch (e) {
+      return { blueberry: 50, mango: 50, muscat: 50 };
+    }
+  }
+  function getStockStatus() {
+    const limits = getLimits();
+    const all = loadEntries();
+    const used = { blueberry: 0, mango: 0, muscat: 0 };
+    all.forEach((x) => {
+      if (x.status !== 'canceled') {
+        used.blueberry += (x.blueberry || 0);
+        used.mango += (x.mango || 0);
+        used.muscat += (x.muscat || 0);
+      }
+    });
+    return {
+      limits: limits,
+      used: used,
+      remaining: {
+        blueberry: Math.max(0, limits.blueberry - used.blueberry),
+        mango: Math.max(0, limits.mango - used.mango),
+        muscat: Math.max(0, limits.muscat - used.muscat)
+      }
+    };
+  }
+
+  function loadEntries() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) {
+        try {
+          const item = JSON.parse(localStorage.getItem(k));
+          if (item && item.id) list.push(item);
+        } catch (e) {}
+      }
+    }
+    list.sort((a, b) => a.createdAt - b.createdAt);
+    return list.map((item, idx) => Object.assign({}, item, { num: idx + 1 }));
+  }
+
+  function saveEntry(entry) {
+    localStorage.setItem(PREFIX + entry.id, JSON.stringify(entry));
+  }
+
+  function formatMinToClock(totalMin) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    const period = h < 12 ? '오전' : '오후';
+    const hh = h <= 12 ? h : h - 12;
+    return period + ' ' + String(hh).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  function computeETAForAheadPeople(aheadPeople) {
+    const mins = getSlotMins();
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const effectiveBase = (Date.now() >= OPEN_TS && nowMin > BASE_START_MIN) ? nowMin : BASE_START_MIN;
+    const batchIdx = Math.floor(aheadPeople / BATCH_SIZE);
+    const startMin = effectiveBase + batchIdx * mins;
+    const endMin = startMin + mins;
+    return {
+      batchNo: batchIdx + 1,
+      startClock: formatMinToClock(startMin),
+      rangeClock: formatMinToClock(startMin) + ' ~ ' + formatMinToClock(endMin)
+    };
+  }
+
+  $('btn-toggle-map').addEventListener('click', () => {
+    const img = $('school-map-img');
+    const hidden = img.classList.toggle('hidden');
+    $('btn-toggle-map').textContent = hidden ? '🗺️ 학교 전체 교실배치도 원본 보기' : '🔼 배치도 접기';
+  });
+
+  function refreshGate() {
+    const mode = getGateMode();
+    const now = Date.now();
+    let isOpen = false;
+    if (mode === 'open') isOpen = true;
+    else if (mode === 'closed') isOpen = false;
+    else isOpen = now >= OPEN_TS;
+
+    $('gate-view').classList.toggle('hidden', isOpen);
+    $('signup-open-area').classList.toggle('hidden', !isOpen);
+
+    if (!isOpen) {
+      if (mode === 'closed') {
+        $('gate-emoji').textContent = '🍡';
+        $('gate-title').textContent = '오늘 준비된 재료가 모두 소진되었어요!';
+        $('gate-desc').textContent = '많은 관심 감사합니다. PRISM 부스가 마감되었습니다.';
+        $('gate-countdown').textContent = '접수 마감';
+      } else {
+        $('gate-emoji').textContent = '⏰';
+        $('gate-title').textContent = '12월 24일(목) 오전 9시에 접수가 열려요!';
+        $('gate-desc').textContent = '제37회 새나무제 당일 오전 9시부터 선착순 접수를 시작합니다.';
+        const diff = Math.max(0, OPEN_TS - now);
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        $('gate-countdown').textContent =
+          (days > 0 ? days + '일 ' : '') +
+          String(hrs).padStart(2, '0') + ':' +
+          String(mins).padStart(2, '0') + ':' +
+          String(secs).padStart(2, '0');
+      }
+    } else {
+      const all = loadEntries();
+      const active = all.filter((x) => x.status === 'waiting' || x.status === 'called');
+      const activePeople = active.reduce((s, x) => s + (x.people || 0), 0);
+      const eta = computeETAForAheadPeople(activePeople);
+      const curInBatch = activePeople % BATCH_SIZE;
+      const pct = Math.min(100, Math.round((curInBatch / BATCH_SIZE) * 100));
+      $('live-wait-cnt').textContent = active.length + '팀 (' + activePeople + '명)';
+      $('live-eta-time').textContent = eta.rangeClock;
+      $('live-prog-fill').style.width = pct + '%';
+      $('live-batch-sub').textContent =
+        eta.batchNo + '번째 타임 (' + curInBatch + '/' + BATCH_SIZE + '명 채워짐 · ' + (BATCH_SIZE - curInBatch) + '명 자리 남음)';
+    }
+  }
+
+  function formatPhone(raw) {
+    const digits = raw.replace(/\D/g, '').slice(0, 11);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 7) return digits.slice(0, 3) + '-' + digits.slice(3);
+    return digits.slice(0, 3) + '-' + digits.slice(3, 7) + '-' + digits.slice(7);
+  }
+
+  function updatePeopleUI() {
+    $('ppl-val').textContent = people + '명';
+    document.querySelectorAll('[data-people]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.people) === people);
+    });
+    // Trim excess mochi if people decreased below total selected
+    let total = qty.blueberry + qty.mango + qty.muscat;
+    if (total > people) {
+      ['muscat', 'mango', 'blueberry'].forEach((f) => {
+        while (total > people && qty[f] > 0) {
+          qty[f]--;
+          total--;
+        }
+      });
+      showToast('인당 1개 제한으로 수량을 조절했어요');
+    }
+    updateMochiHint();
+  }
+
+  function updateMochiHint() {
+    const st = getStockStatus();
+    ['blueberry', 'mango', 'muscat'].forEach((f) => {
+      if (qty[f] > st.remaining[f]) qty[f] = st.remaining[f];
+      const badge = $('stock-' + f);
+      if (badge) {
+        badge.textContent = st.remaining[f] > 0 ? ('남은 수량 ' + st.remaining[f] + '개') : '품절';
+        badge.classList.toggle('soldout', st.remaining[f] === 0);
+      }
+    });
+    const total = qty.blueberry + qty.mango + qty.muscat;
+    $('qty-blueberry').textContent = qty.blueberry;
+    $('qty-mango').textContent = qty.mango;
+    $('qty-muscat').textContent = qty.muscat;
+    $('mochi-total-hint').textContent = total + ' / ' + people + '개 선택 (인당 최대 1개)';
+  }
+
+  function switchMode(mode) {
+    $('tab-signup').classList.toggle('active', mode === 'signup');
+    $('tab-lookup').classList.toggle('active', mode === 'lookup');
+    $('tab-staff').classList.toggle('active', mode === 'staff');
+    $('view-signup').classList.toggle('hidden', mode !== 'signup');
+    $('view-lookup').classList.toggle('hidden', mode !== 'lookup');
+    $('view-staff').classList.toggle('hidden', mode !== 'staff');
+    if (mode === 'signup') refreshGate();
+    else if (mode === 'lookup') renderLookup();
+    else {
+      $('pin-gate').classList.toggle('hidden', adminUnlocked);
+      $('admin-main').classList.toggle('hidden', !adminUnlocked);
+      if (adminUnlocked) renderStaff();
+    }
+  }
+
+  $('tab-signup').addEventListener('click', () => switchMode('signup'));
+  $('tab-lookup').addEventListener('click', () => switchMode('lookup'));
+  $('tab-staff').addEventListener('click', () => switchMode('staff'));
+
+  // Lookup (CatchTable style)
+  function renderLookup() {
+    const q = $('inp-lookup').value.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
+    const container = $('lookup-results');
+    container.textContent = '';
+
+    if (!q) {
+      const box = document.createElement('div');
+      box.className = 'empty-box';
+      box.textContent = '전화번호 뒤 4자리 또는 이름을 입력하고 조회를 눌러 주세요.';
+      container.appendChild(box);
+      return;
+    }
+
+    const all = loadEntries();
+    const active = all.filter((x) => x.status === 'waiting' || x.status === 'called');
+    const matches = all.filter((x) => {
+      const pDigits = String(x.phone).replace(/\D/g, '');
+      const nameHit = String(x.name).toLowerCase().includes(q);
+      const phoneHit = qDigits && pDigits.includes(qDigits);
+      return nameHit || phoneHit;
+    });
+
+    if (matches.length === 0) {
+      const box = document.createElement('div');
+      box.className = 'empty-box';
+      box.textContent = '일치하는 접수 내역을 찾지 못했어요. 이름이나 번호 뒤 4자리를 다시 확인해 주세요.';
+      container.appendChild(box);
+      return;
+    }
+
+    matches.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'card ticket-card';
+
+      const numEl = document.createElement('div');
+      numEl.className = 'ticket-num';
+      numEl.textContent = '#' + String(item.num).padStart(2, '0');
+
+      const nameEl = document.createElement('div');
+      nameEl.style.fontWeight = '800';
+      nameEl.style.fontSize = '18px';
+      nameEl.textContent = item.name + (item.classInfo ? ' (' + item.classInfo + ')' : '') + ' · ' + item.people + '명';
+
+      const stBox = document.createElement('div');
+      stBox.className = 'eta-highlight';
+
+      if (item.status === 'waiting' || item.status === 'called') {
+        const idxInActive = active.findIndex((x) => x.id === item.id);
+        const aheadList = active.slice(0, Math.max(0, idxInActive));
+        const aheadPeople = aheadList.reduce((s, x) => s + (x.people || 0), 0);
+        const eta = computeETAForAheadPeople(aheadPeople);
+
+        const stTitle = document.createElement('div');
+        stTitle.style.fontSize = '13px';
+        stTitle.style.fontWeight = '700';
+        stTitle.textContent = item.status === 'called'
+          ? '📞 지금 호출 중! 5분 내로 호연관 3층 가정실로 오세요!'
+          : '예상 입장 시각 (호연관 3층 가정실)';
+
+        const etaBig = document.createElement('div');
+        etaBig.className = 'eta-big';
+        etaBig.textContent = item.status === 'called' ? '지금 입장해 주세요!' : eta.rangeClock;
+
+        const aheadEl = document.createElement('div');
+        aheadEl.style.fontSize = '14px';
+        aheadEl.style.fontWeight = '700';
+        aheadEl.textContent = aheadList.length === 0
+          ? '바로 다음 입장 순서예요!'
+          : '내 앞 대기: ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
+
+        stBox.append(stTitle, etaBig, aheadEl);
+      } else {
+        const doneEl = document.createElement('div');
+        doneEl.className = 'eta-big';
+        doneEl.textContent = item.status === 'entered' ? '✅ 입장 완료되었어요!' : '취소된 접수입니다.';
+        stBox.appendChild(doneEl);
+      }
+
+      const mochiEl = document.createElement('div');
+      mochiEl.style.fontSize = '14px';
+      mochiEl.style.fontWeight = '600';
+      mochiEl.textContent = '선택한 찹쌀떡: ' + [
+        item.blueberry ? '🫐 블루베리 ' + item.blueberry : '',
+        item.mango ? '🥭 망고 ' + item.mango : '',
+        item.muscat ? '🍇 샤인머스캣 ' + item.muscat : ''
+      ].filter(Boolean).join(' · ');
+
+      card.append(numEl, nameEl, stBox, mochiEl);
+      container.appendChild(card);
+    });
+  }
+
+  $('btn-lookup').addEventListener('click', renderLookup);
+  $('inp-lookup').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderLookup(); });
+
+  // Admin unlock & controls
+  $('btn-pin-unlock').addEventListener('click', () => {
+    if ($('inp-pin').value.trim() === ADMIN_PIN) {
+      adminUnlocked = true;
+      $('inp-pin').value = '';
+      $('pin-error').textContent = '';
+      $('pin-gate').classList.add('hidden');
+      $('admin-main').classList.remove('hidden');
+      renderStaff();
+    } else {
+      $('pin-error').textContent = '비밀번호가 맞지 않아요.';
+    }
+  });
+
+  $('inp-pin').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btn-pin-unlock').click();
+  });
+
+  $('btn-admin-lock').addEventListener('click', () => {
+    adminUnlocked = false;
+    $('inp-pin').value = '';
+    $('admin-main').classList.add('hidden');
+    $('pin-gate').classList.remove('hidden');
+    showToast('관리자 화면을 잠갔어요');
+  });
+
+  $('btn-save-limits').addEventListener('click', () => {
+    const next = {
+      blueberry: Math.max(0, parseInt($('lim-bb').value || '0', 10)),
+      mango: Math.max(0, parseInt($('lim-mg').value || '0', 10)),
+      muscat: Math.max(0, parseInt($('lim-ms').value || '0', 10))
+    };
+    localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(next));
+    updateMochiHint();
+    renderStaff();
+    showToast('맛별 재고 한도를 저장했어요');
+  });
+
+  $('btn-mode-auto').addEventListener('click', () => {
+    localStorage.setItem(CFG_GATE_KEY, 'auto');
+    renderAdminControls(); refreshGate();
+    showToast('목요일 09:00 자동 오픈으로 설정했어요');
+  });
+  $('btn-mode-open').addEventListener('click', () => {
+    localStorage.setItem(CFG_GATE_KEY, 'open');
+    renderAdminControls(); refreshGate();
+    showToast('지금 바로 접수를 열었어요');
+  });
+  $('btn-mode-closed').addEventListener('click', () => {
+    localStorage.setItem(CFG_GATE_KEY, 'closed');
+    renderAdminControls(); refreshGate();
+    showToast('재료 소진 마감으로 전환했어요');
+  });
+
+  document.querySelectorAll('[data-mins]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      localStorage.setItem(CFG_MINS_KEY, btn.dataset.mins);
+      renderAdminControls(); renderStaff();
+      showToast('타임당 ' + btn.dataset.mins + '분으로 변경했어요');
+    });
+  });
+
+  document.querySelectorAll('[data-callmins]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      callAheadMins = Number(btn.dataset.callmins);
+      document.querySelectorAll('[data-callmins]').forEach((b) => {
+        b.classList.toggle('on', Number(b.dataset.callmins) === callAheadMins);
+      });
+      renderStaff();
+    });
+  });
+
+  function renderAdminControls() {
+    const mode = getGateMode();
+    $('btn-mode-auto').classList.toggle('on', mode === 'auto');
+    $('btn-mode-open').classList.toggle('on', mode === 'open');
+    $('btn-mode-closed').classList.toggle('on', mode === 'closed');
+    $('cfg-status-desc').textContent =
+      mode === 'open' ? '수동 열림: 지금 접수 가능 (테스트/현장용)' :
+      mode === 'closed' ? '수동 마감: 재료 소진 안내 표시 중' :
+      '자동: 12.24(목) 09:00 오픈';
+
+    const mins = String(getSlotMins());
+    document.querySelectorAll('[data-mins]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.mins === mins);
+    });
+  }
+
+  document.querySelectorAll('[data-people]').forEach((btn) => {
+    btn.addEventListener('click', () => { people = Number(btn.dataset.people); updatePeopleUI(); });
+  });
+  $('ppl-minus').addEventListener('click', () => { if (people > 1) { people--; updatePeopleUI(); } });
+  $('ppl-plus').addEventListener('click', () => { if (people < 20) { people++; updatePeopleUI(); } });
+
+  document.querySelectorAll('[data-flavor]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.flavor;
+      const d = Number(btn.dataset.delta);
+      const st = getStockStatus();
+      const total = qty.blueberry + qty.mango + qty.muscat;
+      if (d > 0) {
+        if (total >= people) {
+          showToast('인당 1개씩 총 ' + people + '개까지만 선택할 수 있어요');
+          return;
+        }
+        if (qty[f] >= st.remaining[f]) {
+          showToast('남은 재고(' + st.remaining[f] + '개)를 넘길 수 없어요');
+          return;
+        }
+        qty[f]++;
+      } else if (qty[f] > 0) {
+        qty[f]--;
+      }
+      updateMochiHint();
+    });
+  });
+
+  $('inp-phone').addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
+
+  $('signup-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const err = $('form-error');
+    const name = $('inp-name').value.trim();
+    const classInfo = $('inp-class').value.trim();
+    const phone = $('inp-phone').value.trim();
+    const digits = phone.replace(/\D/g, '');
+    const totalMochi = qty.blueberry + qty.mango + qty.muscat;
+    const st = getStockStatus();
+
+    if (!name) { err.textContent = '이름을 입력해 주세요.'; $('inp-name').focus(); return; }
+    if (digits.length < 10) { err.textContent = '전화번호를 정확히 입력해 주세요.'; $('inp-phone').focus(); return; }
+    const dupEntry = loadEntries().find((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
+    if (dupEntry) {
+      err.textContent = '이미 접수된 전화번호예요! (중복 신청 불가 · 내 대기 확인 탭에서 순서를 조회해 주세요)';
+      $('inp-phone').focus();
+      return;
+    }
+    if (totalMochi === 0) { err.textContent = '희망 찹쌀떡을 최소 1개 이상 선택해 주세요.'; return; }
+    if (totalMochi > people) { err.textContent = '찹쌀떡은 인당 1개(최대 ' + people + '개)까지만 선택할 수 있어요.'; return; }
+    if (qty.blueberry > st.remaining.blueberry || qty.mango > st.remaining.mango || qty.muscat > st.remaining.muscat) {
+      err.textContent = '선택하신 맛의 남은 재고가 부족해요. 수량을 다시 확인해 주세요.';
+      updateMochiHint();
+      return;
+    }
+    if (!$('chk-agree').checked) { err.textContent = '안내 사항 확인에 체크해 주세요.'; return; }
+    err.textContent = '';
+
+    const entry = {
+      id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+      name: name, classInfo: classInfo, people: people, phone: phone,
+      blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat,
+      status: 'waiting', createdAt: Date.now()
+    };
+    saveEntry(entry);
+
+    const all = loadEntries();
+    const saved = all.find((x) => x.id === entry.id) || { num: all.length };
+    const aheadList = all.filter((x) => x.id !== entry.id && (x.status === 'waiting' || x.status === 'called'));
+    const aheadPeople = aheadList.reduce((s, x) => s + (x.people || 0), 0);
+    const eta = computeETAForAheadPeople(aheadPeople);
+
+    $('tk-num').textContent = '#' + String(saved.num).padStart(2, '0');
+    $('tk-eta').textContent = eta.rangeClock;
+    $('tk-ahead').textContent = aheadList.length === 0
+      ? '바로 첫 순서예요! (' + eta.batchNo + '번째 타임)'
+      : '내 앞 대기 ' + aheadList.length + '팀 (' + aheadPeople + '명) · ' + eta.batchNo + '번째 타임';
+
+    const sum = $('tk-summary');
+    sum.textContent = '';
+    [
+      '신청자: ' + entry.name + (entry.classInfo ? ' (' + entry.classInfo + ')' : '') + ' · 총 ' + entry.people + '명',
+      '연락처: ' + entry.phone,
+      '찹쌀떡: ' + [
+        entry.blueberry ? '🫐 블루베리 ' + entry.blueberry + '개' : '',
+        entry.mango ? '🥭 망고 ' + entry.mango + '개' : '',
+        entry.muscat ? '🍇 샤인머스캣 ' + entry.muscat + '개' : ''
+      ].filter(Boolean).join(' · ')
+    ].forEach((line) => {
+      const div = document.createElement('div');
+      div.textContent = line;
+      sum.appendChild(div);
+    });
+
+    $('signup-form').classList.add('hidden');
+    $('ticket-view').classList.remove('hidden');
+    refreshBadge();
+    refreshGate();
+  });
+
+  $('btn-next-person').addEventListener('click', () => {
+    $('inp-name').value = '';
+    $('inp-class').value = '';
+    $('inp-phone').value = '';
+    people = 1;
+    qty = { blueberry: 0, mango: 0, muscat: 0 };
+    updatePeopleUI();
+    $('ticket-view').classList.add('hidden');
+    $('signup-form').classList.remove('hidden');
+  });
+
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll('[data-filter]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.filter === currentFilter);
+      });
+      renderStaff();
+    });
+  });
+
+  function refreshBadge() {
+    const all = loadEntries();
+    const waiting = all.filter((x) => x.status === 'waiting' || x.status === 'called');
+    $('waiting-badge').textContent = waiting.length;
+  }
+
+  function statusInfo(s) {
+    if (s === 'called') return { text: '연락완료', cls: 'status-called' };
+    if (s === 'entered') return { text: '입장완료', cls: 'status-entered' };
+    if (s === 'canceled') return { text: '취소·노쇼', cls: 'status-canceled' };
+    return { text: '대기중', cls: 'status-waiting' };
+  }
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function makeSmsTexts(item, etaRange) {
+    const noStr = '#' + String(item.num).padStart(2, '0');
+    return {
+      callNow: '[신목고 PRISM] ' + item.name + '님(' + item.people + '명, ' + noStr + '), 요거트 찹쌀떡 부스 입장 ' + callAheadMins + '분 전입니다! 호연관 3층 끝 가정실 앞으로 와주세요. (순서 미루기 불가)',
+      confirm: '[신목고 PRISM] ' + item.name + '님(' + item.people + '명) 접수 완료! 대기번호 ' + noStr + ', 예상 입장 시각은 ' + etaRange + '입니다. 시작 10분 전에 다시 연락드릴게요!',
+      soldout: '[신목고 PRISM] 안녕하세요 ' + item.name + '님, 아쉽게도 오늘 요거트 찹쌀떡 재료가 모두 소진되어 부스가 마감되었습니다. 찾아주셔서 감사합니다!'
+    };
+  }
+
+  function buildCSV(entries) {
+    const header = ['번호', '이름', '학번반', '인원', '전화번호', '블루베리', '망고', '샤인머스캣', '상태', '접수시각'];
+    const lines = [header.join(',')];
+    entries.forEach((e) => {
+      lines.push([
+        e.num,
+        '"' + String(e.name).replace(/"/g, '""') + '"',
+        '"' + String(e.classInfo || '').replace(/"/g, '""') + '"',
+        e.people,
+        '"' + String(e.phone).replace(/"/g, '""') + '"',
+        e.blueberry || 0, e.mango || 0, e.muscat || 0,
+        statusInfo(e.status).text,
+        formatTime(e.createdAt)
+      ].join(','));
+    });
+    return '\uFEFF' + lines.join('\n');
+  }
+
+  function getNextBatch(waitingList) {
+    const batch = [];
+    let sumP = 0;
+    for (let i = 0; i < waitingList.length; i++) {
+      const item = waitingList[i];
+      if (batch.length === 0 || sumP + item.people <= BATCH_SIZE) {
+        batch.push(item);
+        sumP += item.people;
+      } else {
+        break;
+      }
+    }
+    return { batch: batch, totalPeople: sumP };
+  }
+
+  $('btn-batch-mark').addEventListener('click', () => {
+    const all = loadEntries();
+    const waitingOnly = all.filter((x) => x.status === 'waiting');
+    const { batch } = getNextBatch(waitingOnly);
+    if (batch.length === 0) { showToast('호출할 대기 팀이 없어요'); return; }
+    batch.forEach((item) => { item.status = 'called'; saveEntry(item); });
+    renderStaff();
+    showToast(batch.length + '팀을 연락완료로 처리했어요');
+  });
+
+  function renderStaff() {
+    renderAdminControls();
+    const stInfo = getStockStatus();
+    $('lim-bb').value = stInfo.limits.blueberry;
+    $('lim-mg').value = stInfo.limits.mango;
+    $('lim-ms').value = stInfo.limits.muscat;
+    $('lim-remain-desc').textContent =
+      '남은 수량: 🫐' + stInfo.remaining.blueberry + ' / 🥭' + stInfo.remaining.mango + ' / 🍇' + stInfo.remaining.muscat;
+
+    const all = loadEntries();
+    const active = all.filter((x) => x.status === 'waiting' || x.status === 'called');
+    const waitingOnly = all.filter((x) => x.status === 'waiting');
+    const activePeople = active.reduce((s, x) => s + (x.people || 0), 0);
+
+    $('st-waiting').textContent = active.length + '팀 (' + activePeople + '명)';
+    $('st-bb').textContent = active.reduce((s, x) => s + (x.blueberry || 0), 0) + '개';
+    $('st-mg').textContent = active.reduce((s, x) => s + (x.mango || 0), 0) + '개';
+    $('st-ms').textContent = active.reduce((s, x) => s + (x.muscat || 0), 0) + '개';
+    $('waiting-badge').textContent = active.length;
+
+    const { batch, totalPeople } = getNextBatch(waitingOnly);
+    const batchPhones = batch.map((x) => String(x.phone).replace(/\D/g, '')).join(',');
+    if (batch.length > 0) {
+      const nums = batch.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ');
+      $('batch-summary-text').textContent = '다음 1조 (' + batch.length + '팀 · ' + totalPeople + '명): ' + nums;
+      const groupMsg = '[신목고 PRISM] 요거트 찹쌀떡 체험 입장 ' + callAheadMins + '분 전입니다! (' + batch.map((x) => '#' + String(x.num).padStart(2, '0')).join(', ') + ') 호연관 3층 끝 가정실 앞으로 와주세요! (순서 미루기 불가)';
+      $('batch-sms-text').value = groupMsg;
+      $('btn-batch-sms').href = 'sms:' + batchPhones + '?body=' + encodeURIComponent(groupMsg);
+    } else {
+      $('batch-summary-text').textContent = '현재 새로 호출할 대기 팀이 없어요.';
+      $('batch-sms-text').value = '';
+      $('btn-batch-sms').href = '#';
+    }
+    $('batch-sms-text').oninput = () => {
+      if (batchPhones) {
+        $('btn-batch-sms').href = 'sms:' + batchPhones + '?body=' + encodeURIComponent($('batch-sms-text').value);
+      }
+    };
+
+    const csvBlob = new Blob([buildCSV(all)], { type: 'text/csv;charset=utf-8;' });
+    $('btn-export').href = URL.createObjectURL(csvBlob);
+
+    let cumPeople = 0;
+    const etaMap = {};
+    active.forEach((x) => {
+      etaMap[x.id] = computeETAForAheadPeople(cumPeople);
+      cumPeople += (x.people || 0);
+    });
+
+    const filtered = all.filter((x) => {
+      if (currentFilter === 'active') return x.status === 'waiting' || x.status === 'called';
+      if (currentFilter === 'entered') return x.status === 'entered';
+      if (currentFilter === 'canceled') return x.status === 'canceled';
+      return true;
+    });
+
+    const container = $('queue-list');
+    container.textContent = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-box';
+      empty.textContent = '해당하는 접수 내역이 아직 없어요.';
+      container.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'q-item' + (item.status === 'entered' || item.status === 'canceled' ? ' done' : '');
+
+      const top = document.createElement('div');
+      top.className = 'q-top';
+
+      const title = document.createElement('div');
+      title.className = 'q-title';
+
+      const no = document.createElement('span');
+      no.className = 'q-no';
+      no.textContent = '#' + String(item.num).padStart(2, '0');
+
+      const name = document.createElement('span');
+      name.className = 'q-name';
+      name.textContent = item.name + (item.classInfo ? ' (' + item.classInfo + ')' : '');
+
+      const ppl = document.createElement('span');
+      ppl.className = 'q-people';
+      ppl.textContent = item.people + '명';
+
+      title.append(no, name, ppl);
+
+      if (etaMap[item.id]) {
+        const etaPill = document.createElement('span');
+        etaPill.className = 'q-eta-pill';
+        etaPill.textContent = etaMap[item.id].batchNo + '타임 · ' + etaMap[item.id].startClock + '경';
+        title.appendChild(etaPill);
+      }
+
+      const st = statusInfo(item.status);
+      const badge = document.createElement('span');
+      badge.className = 'status-badge ' + st.cls;
+      badge.textContent = st.text;
+
+      top.append(title, badge);
+
+      const details = document.createElement('div');
+      details.className = 'q-details';
+
+      const digits = String(item.phone).replace(/\D/g, '');
+      const phoneLink = document.createElement('a');
+      phoneLink.className = 'q-phone';
+      phoneLink.href = 'tel:' + digits;
+      phoneLink.textContent = '📞 ' + item.phone + ' (바로 전화)';
+
+      const mochiText = document.createElement('span');
+      mochiText.textContent = [
+        item.blueberry ? '🫐' + item.blueberry : '',
+        item.mango ? '🥭' + item.mango : '',
+        item.muscat ? '🍇' + item.muscat : ''
+      ].filter(Boolean).join('  ');
+
+      const timeSpan = document.createElement('span');
+      timeSpan.style.color = 'var(--muted)';
+      timeSpan.textContent = formatTime(item.createdAt) + ' 접수';
+
+      details.append(phoneLink, mochiText, timeSpan);
+
+      const etaRange = etaMap[item.id] ? etaMap[item.id].rangeClock : '곧 입장';
+      const msgs = makeSmsTexts(item, etaRange);
+      const smsBox = document.createElement('div');
+      smsBox.className = 'sms-box';
+
+      const smsLabel = document.createElement('div');
+      smsLabel.style.fontSize = '12.5px';
+      smsLabel.style.fontWeight = '700';
+      smsLabel.style.color = 'var(--muted)';
+      smsLabel.textContent = '💬 문자 템플릿 & 수동 작성 (아래 창에서 직접 수정 후 복사하거나 외부 웹에선 버튼으로 바로 전송)';
+
+      const smsRow = document.createElement('div');
+      smsRow.className = 'sms-row';
+
+      const smsPrev = document.createElement('textarea');
+      smsPrev.className = 'sms-preview';
+      smsPrev.value = msgs.callNow;
+
+      const sendLink = document.createElement('a');
+      sendLink.className = 'sms-link primary';
+      sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
+      sendLink.textContent = '📩 이 내용으로 문자 열기 (외부 웹용)';
+
+      smsPrev.addEventListener('input', () => {
+        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
+      });
+
+      const fillBtn1 = document.createElement('button');
+      fillBtn1.type = 'button';
+      fillBtn1.className = 'sms-link';
+      fillBtn1.textContent = callAheadMins + '분 전 템플릿';
+      fillBtn1.addEventListener('click', () => {
+        smsPrev.value = msgs.callNow;
+        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
+      });
+
+      const fillBtn2 = document.createElement('button');
+      fillBtn2.type = 'button';
+      fillBtn2.className = 'sms-link';
+      fillBtn2.textContent = '예상시각 템플릿';
+      fillBtn2.addEventListener('click', () => {
+        smsPrev.value = msgs.confirm;
+        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
+      });
+
+      const fillBtn3 = document.createElement('button');
+      fillBtn3.type = 'button';
+      fillBtn3.className = 'sms-link';
+      fillBtn3.textContent = '소진 마감 템플릿';
+      fillBtn3.addEventListener('click', () => {
+        smsPrev.value = msgs.soldout;
+        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
+      });
+
+      smsRow.append(fillBtn1, fillBtn2, fillBtn3, sendLink);
+      smsBox.append(smsLabel, smsRow, smsPrev);
+
+      const actions = document.createElement('div');
+      actions.className = 'q-actions';
+
+      if (item.status === 'waiting') {
+        const callBtn = document.createElement('button');
+        callBtn.type = 'button';
+        callBtn.className = 'act-btn call';
+        callBtn.textContent = '📞 연락완료 처리';
+        callBtn.addEventListener('click', () => {
+          item.status = 'called';
+          saveEntry(item);
+          renderStaff();
+        });
+        actions.appendChild(callBtn);
+      }
+
+      if (item.status === 'waiting' || item.status === 'called') {
+        const enterBtn = document.createElement('button');
+        enterBtn.type = 'button';
+        enterBtn.className = 'act-btn enter';
+        enterBtn.textContent = '✅ 입장완료';
+        enterBtn.addEventListener('click', () => {
+          item.status = 'entered';
+          saveEntry(item);
+          renderStaff();
+        });
+        actions.appendChild(enterBtn);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'act-btn cancel';
+        cancelBtn.textContent = cancelConfirmId === item.id ? '정말 취소?' : '✕ 취소';
+        cancelBtn.addEventListener('click', () => {
+          if (cancelConfirmId === item.id) {
+            item.status = 'canceled';
+            cancelConfirmId = null;
+            saveEntry(item);
+            renderStaff();
+          } else {
+            cancelConfirmId = item.id;
+            renderStaff();
+          }
+        });
+        actions.appendChild(cancelBtn);
+      } else {
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.className = 'act-btn';
+        restoreBtn.textContent = '↩ 대기중으로 되돌리기';
+        restoreBtn.addEventListener('click', () => {
+          item.status = 'waiting';
+          saveEntry(item);
+          renderStaff();
+        });
+        actions.appendChild(restoreBtn);
+      }
+
+      card.append(top, details, smsBox, actions);
+      container.appendChild(card);
+    });
+  }
+
+  updatePeopleUI();
+  refreshBadge();
+  refreshGate();
+  setInterval(refreshGate, 1000);
+})();
+</script>
+</body>
+</html>
