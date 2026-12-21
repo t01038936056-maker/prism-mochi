@@ -1083,6 +1083,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div>🥛 <strong>알레르기 안내</strong>: 우유·그릭요거트(유제품), 찹쌀, 과일이 들어가요.</div>
             <div>🚫 <strong>중복 참여 불가</strong>: 같은 전화번호로는 재신청할 수 없으며, <strong>일행 번호로 대신 신청하더라도 입장 시 도장 확인에서 이미 PRISM 도장이 있으면 참여할 수 없어요!</strong></div>
             <div>⏳ <strong>뒷번호 시간 마감 안내</strong>: <strong>재료가 남아 있더라도 부스 종료 시간(11:30)상 체험 진행이 어려울 경우 뒷번호 예약이 취소될 수 있습니다.</strong></div>
+            <div>🪑 <strong>8명 정원 쪼개짐 안내</strong>: 앞 팀과 합쳐 8명이 넘으면(예: 5명+4명), <strong>남은 자리에 나눠 들어가거나 뒷순서 소수 팀이 먼저 입장 후 다음 타임에 함께 참여</strong>할 수 있어요! (단, <strong>남은 재고가 충분할 때만</strong> 다음 타임 이월 가능 · 재고 소진 시 순서대로 마감)</div>
             <label class="agree-label">
               <input type="checkbox" id="chk-agree" checked>
               <span>입장 <strong>10분 전 전화/문자</strong> 시 5분 내 호연관 3층 기술실(가정실 맞은편)로 이동하며, <strong>순서 미루기·중복 참여 불가·시간상 뒷번호 취소 가능성</strong>을 확인했어요. (문의 010-3774-6052)</span>
@@ -1098,7 +1099,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <div style="font-size:15px;font-weight:700;color:var(--muted);">🎉 접수가 완료되었어요!</div>
         <div class="ticket-num" id="tk-num">#01</div>
         <div class="eta-highlight">
-          <div style="font-size:13px;font-weight:700;color:var(--muted);">예상 입장 시각 (호연관 3층 가정실)</div>
+          <div style="font-size:13px;font-weight:700;color:var(--muted);">예상 입장 시각 (호연관 3층 기술실 · 가정실 맞은편)</div>
           <div class="eta-big" id="tk-eta">오전 09:00 ~ 09:15</div>
           <div id="tk-ahead" style="font-size:14px;font-weight:700;"></div>
         </div>
@@ -1979,7 +1980,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const { batch, totalPeople } = getNextBatch(waitingOnly);
     if (batch.length > 0) {
       const nums = batch.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ');
-      $('batch-summary-text').textContent = '다음 1조 (' + batch.length + '팀 · ' + totalPeople + '명): ' + nums;
+      let msg = '다음 1조 (' + batch.length + '팀 · ' + totalPeople + '명): ' + nums;
+      const nextOverflow = waitingOnly[batch.length];
+      if (nextOverflow && totalPeople < BATCH_SIZE) {
+        const leftSeats = BATCH_SIZE - totalPeople;
+        msg += ' ⚠️ 남은 ' + leftSeats + '석보다 다음 팀(#' + String(nextOverflow.num).padStart(2, '0') + ' ' + nextOverflow.people + '명)이 많아요 → 나눠 입장 / 뒷순서 소수 팀 먼저 입장(재고 여유 확인!) 중 선택 안내해 주세요.';
+      }
+      $('batch-summary-text').textContent = msg;
       localStorage.setItem('prism_call_queue', JSON.stringify({
         mins: callAheadMins,
         targets: batch.map((x) => ({ num: x.num, name: x.name, people: x.people, phone: x.phone }))
