@@ -1919,6 +1919,72 @@ input[type="text"], input[type="tel"], input[type="password"] {
       }
 
       if (item.status === 'waiting' || item.status === 'called') {
+        const selfPostponeWrap = document.createElement('div');
+        selfPostponeWrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
+
+        const selfPostponeBtn = document.createElement('button');
+        selfPostponeBtn.type = 'button';
+        selfPostponeBtn.className = 'small-btn';
+        selfPostponeBtn.style.cssText = 'width:100%;justify-content:center;';
+        selfPostponeBtn.textContent = '⏭️ 내 순서 미루기 (뒤로 가기)';
+
+        const selfPostponeChoices = document.createElement('div');
+        selfPostponeChoices.className = 'hidden';
+        selfPostponeChoices.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+
+        const selfPushOne = document.createElement('button');
+        selfPushOne.type = 'button';
+        selfPushOne.className = 'small-btn';
+        selfPushOne.style.justifyContent = 'center';
+        selfPushOne.textContent = '⏭️ 1팀 뒤로';
+        selfPushOne.addEventListener('click', () => {
+          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+          const idx = waitingList.findIndex((x) => x.id === item.id);
+          if (idx === -1 || idx >= waitingList.length - 1) {
+            showToast('이미 대기열 맨 뒤예요!');
+            return;
+          }
+          const nextItem = waitingList[idx + 1];
+          const myTs = item.createdAt;
+          item.createdAt = nextItem.createdAt;
+          nextItem.createdAt = myTs;
+          item.status = 'waiting';
+          delete item.calledAt;
+          saveEntry(nextItem);
+          saveEntry(item);
+          renderLookup();
+          renderStaff();
+          showToast('⏭️ 순서를 1팀 뒤로 미뤘어요!');
+        });
+
+        const selfPushEnd = document.createElement('button');
+        selfPushEnd.type = 'button';
+        selfPushEnd.className = 'small-btn';
+        selfPushEnd.style.justifyContent = 'center';
+        selfPushEnd.textContent = '⏬ 맨 뒤로';
+        selfPushEnd.addEventListener('click', () => {
+          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+          const maxTs = waitingList.reduce((m, x) => Math.max(m, x.createdAt || 0), Date.now());
+          if (item.createdAt >= maxTs && waitingList[waitingList.length - 1]?.id === item.id) {
+            showToast('이미 대기열 맨 뒤예요!');
+            return;
+          }
+          item.createdAt = maxTs + 1000;
+          item.status = 'waiting';
+          delete item.calledAt;
+          saveEntry(item);
+          renderLookup();
+          renderStaff();
+          showToast('⏬ 대기열 맨 뒤로 이동했어요!');
+        });
+
+        selfPostponeChoices.append(selfPushOne, selfPushEnd);
+        selfPostponeBtn.addEventListener('click', () => {
+          selfPostponeChoices.classList.toggle('hidden');
+        });
+        selfPostponeWrap.append(selfPostponeBtn, selfPostponeChoices);
+        card.appendChild(selfPostponeWrap);
+
         const selfCancelBtn = document.createElement('button');
         selfCancelBtn.type = 'button';
         selfCancelBtn.className = 'small-btn danger';
