@@ -1316,6 +1316,24 @@ input[type="text"], input[type="tel"], input[type="password"] {
         </div>
         <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
+
+      <!-- 2-Step Danger Reset Box -->
+      <div class="card" style="margin-top:14px;border-color:var(--danger);">
+        <div style="font-family:'Jua',sans-serif;font-size:18px;color:var(--danger);">🗑️ 테스트 데이터 전체 초기화</div>
+        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+          연습·테스트로 쌓인 예약 명단과 채팅을 한 번에 비웁니다. (실제 축제 운영 중에는 절대 누르지 마세요!)
+        </div>
+        <button type="button" class="small-btn danger" id="btn-reset-all-step1">🗑️ 전체 초기화 시작</button>
+        <div id="reset-confirm-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:14px;background:var(--danger-soft);border:2px solid var(--danger);">
+          <div style="font-size:13.5px;font-weight:800;color:var(--danger);margin-bottom:8px;">
+            ⚠️ [2차 확인] 정말 모든 예약·채팅·진행단계를 영구 삭제할까요? (복구 불가)
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="small-btn danger" id="btn-reset-all-step2">🚨 네, 진짜 전부 초기화</button>
+            <button type="button" class="small-btn" id="btn-reset-all-cancel">취소</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -2514,6 +2532,28 @@ input[type="text"], input[type="tel"], input[type="password"] {
   $('btn-lookup-refresh').addEventListener('click', refreshAll);
   $('btn-admin-refresh').addEventListener('click', refreshAll);
   $('btn-replay-curtain').addEventListener('click', playCurtain);
+
+  $('btn-reset-all-step1').addEventListener('click', () => {
+    $('reset-confirm-box').classList.remove('hidden');
+  });
+  $('btn-reset-all-cancel').addEventListener('click', () => {
+    $('reset-confirm-box').classList.add('hidden');
+  });
+  $('btn-reset-all-step2').addEventListener('click', () => {
+    const toDel = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k === 'prism_call_queue')) {
+        toDel.push(k);
+      }
+    }
+    toDel.forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem(CFG_STAGE_KEY, JSON.stringify({ round: 1, step: 0 }));
+    activeChatEntryId = null;
+    $('reset-confirm-box').classList.add('hidden');
+    refreshAll();
+    showToast('🗑️ 테스트 데이터를 전부 초기화했어요!');
+  });
 
   document.querySelectorAll('[data-mochi]').forEach((el) => {
     el.addEventListener('click', () => {
