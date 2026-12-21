@@ -1272,150 +1272,149 @@ input[type="text"], input[type="tel"], input[type="password"] {
     </div>
 
     <div id="admin-main" class="hidden">
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;">
-        <button type="button" class="small-btn" id="btn-admin-refresh">🔄 새로고침</button>
-        <button type="button" class="small-btn" id="btn-admin-lock">🔒 관리자 잠그기</button>
-      </div>
-
-      <div class="card">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">🎬 현재 체험 팀 실시간 진행 단계 (앞 팀 현황)</div>
-        <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="admin-stage-desc">
-          버튼을 누르면 대기자 화면에 앞 팀이 지금 뭘 만들고 있는지 바로 표시돼요!
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="filter-chip active" data-admin-tab="ops">🎛️ 현장 진행</button>
+          <button type="button" class="filter-chip" data-admin-tab="inbox" id="btn-admin-tab-inbox">💬 문의·톡</button>
+          <button type="button" class="filter-chip" data-admin-tab="settings">⚙️ 설정</button>
         </div>
-        <div class="ctrl-row">
-          <button type="button" class="small-btn" data-stage="0">⏸️ 대기중</button>
-          <button type="button" class="small-btn" data-stage="1">🧼 1. 입장·준비</button>
-          <button type="button" class="small-btn" data-stage="2">🍡 2. 떡피 반죽</button>
-          <button type="button" class="small-btn" data-stage="3">🍓 3. 과일·요거트</button>
-          <button type="button" class="small-btn" data-stage="4">🎁 4. 포장·마무리</button>
-        </div>
-        <div class="ctrl-row">
-          <button type="button" class="small-btn pink" id="btn-next-round">🚀 8명 마감 · 다음 타임 시작 (+1)</button>
-          <button type="button" class="small-btn" id="btn-reset-round">🔄 1타임 초기화</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small-btn" id="btn-admin-refresh" style="min-height:36px;padding:6px 10px;">🔄</button>
+          <button type="button" class="small-btn" id="btn-admin-lock" style="min-height:36px;padding:6px 10px;">🔒 잠금</button>
         </div>
       </div>
 
-      <div class="card">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">🍡 맛별 총 준비 수량 (재고 한도)</div>
-        <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">
-          설정한 한도에서 이미 예약된 수량을 빼고 남은 수량만 신청자에게 열려요. (취소 시 자동 복구)
+      <!-- TAB 1: OPS (Queue & Batch Call) -->
+      <div id="admin-tab-ops">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--border);margin-bottom:10px;font-size:13px;font-weight:800;">
+          <span>대기 <strong id="st-waiting" style="color:var(--pink);">0팀 (0명)</strong></span>
+          <span>🫐 <strong id="st-bb">0개</strong> · 🥭 <strong id="st-mg">0개</strong> · 🍇 <strong id="st-ms">0개</strong></span>
         </div>
-        <div class="stock-inputs">
-          <div class="stock-item">
-            <label for="lim-bb">🫐 블루베리 한도</label>
-            <input type="number" id="lim-bb" min="0" max="999" value="50">
+
+        <!-- Batch Site Notice & Call Box -->
+        <div class="batch-call-card" style="padding:12px;">
+          <div style="font-family:'Jua',sans-serif;font-size:16.5px;">📢 다음 조 (최대 8명) 일괄 호출</div>
+          <div style="font-size:13px;font-weight:600;margin:4px 0 8px;" id="batch-summary-text">
+            현재 대기 중인 팀이 없어요.
           </div>
-          <div class="stock-item">
-            <label for="lim-mg">🥭 망고 한도</label>
-            <input type="number" id="lim-mg" min="0" max="999" value="50">
-          </div>
-          <div class="stock-item">
-            <label for="lim-ms">🍇 샤머 한도</label>
-            <input type="number" id="lim-ms" min="0" max="999" value="50">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" id="batch-notice-input" value="10분 뒤 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요!" placeholder="다음 조에게 보낼 사이트 톡..." style="flex:1;min-width:180px;min-height:38px;padding:6px 10px;font-size:13px;">
+            <button type="button" class="small-btn pink" id="btn-batch-mark" style="min-height:38px;">📢 일괄 호출</button>
           </div>
         </div>
-        <div class="ctrl-row">
-          <button type="button" class="small-btn pink" id="btn-save-limits">💾 재고 한도 저장</button>
-          <span id="lim-remain-desc" style="font-size:12.5px;font-weight:700;color:var(--muted);"></span>
+
+        <input type="text" id="admin-search-input" placeholder="🔍 이름 · 학반 · #번호 · 뒷번호 빠른 검색..." style="margin-bottom:8px;min-height:40px;padding:8px 12px;font-size:13.5px;">
+
+        <div class="filter-row">
+          <button type="button" class="filter-chip active" data-filter="active">대기·호출</button>
+          <button type="button" class="filter-chip" data-filter="entered">입장완료</button>
+          <button type="button" class="filter-chip" data-filter="all">전체</button>
+          <button type="button" class="filter-chip" data-filter="canceled">취소</button>
+        </div>
+
+        <div class="filter-row hidden" id="entered-subfilters" style="margin-top:-2px;">
+          <button type="button" class="filter-chip active" data-pickup-filter="all">전체</button>
+          <button type="button" class="filter-chip" data-pickup-filter="making">🧑‍🍳 체험중</button>
+          <button type="button" class="filter-chip" data-pickup-filter="chilling">🧊 냉장중</button>
+          <button type="button" class="filter-chip" data-pickup-filter="ready">🛍️ 수령대기</button>
+          <button type="button" class="filter-chip" data-pickup-filter="picked_up">✔️ 완료</button>
+        </div>
+
+        <div class="queue-list" id="queue-list"></div>
+      </div>
+
+      <!-- TAB 2: INBOX (1:1 Chat & Public Q&A) -->
+      <div id="admin-tab-inbox" class="hidden">
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">💬 학생 1:1 문의 채팅</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+            학생들이 남긴 질문에 바로 답변을 달 수 있어요.
+          </div>
+          <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">📌 기타 문의 게시판</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+            예약 전·비예약자가 남긴 공개 질문에 답글을 달거나 삭제할 수 있어요.
+          </div>
+          <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:10px;"></div>
         </div>
       </div>
-      <div class="admin-controls">
-        <div class="card" style="margin-bottom:0;">
-          <div style="font-family:'Jua',sans-serif;font-size:18px;">🚪 접수 오픈 상태</div>
+
+      <!-- TAB 3: SETTINGS (Stage, Stock, Gate, CSV, Reset) -->
+      <div id="admin-tab-settings" class="hidden">
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">🎬 현재 체험 팀 실시간 진행 단계 (앞 팀 현황)</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="admin-stage-desc">
+            버튼을 누르면 대기자 화면에 앞 팀이 지금 뭘 만들고 있는지 바로 표시돼요!
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn" data-stage="0">⏸️ 대기중</button>
+            <button type="button" class="small-btn" data-stage="1">🧼 1. 입장·준비</button>
+            <button type="button" class="small-btn" data-stage="2">🍡 2. 떡피 반죽</button>
+            <button type="button" class="small-btn" data-stage="3">🍓 3. 과일·요거트</button>
+            <button type="button" class="small-btn" data-stage="4">🎁 4. 포장·마무리</button>
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn pink" id="btn-next-round">🚀 8명 마감 · 다음 타임 시작 (+1)</button>
+            <button type="button" class="small-btn" id="btn-reset-round">🔄 1타임 초기화</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">🍡 맛별 총 준비 수량 (재고 한도)</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">
+            설정한 한도에서 이미 예약된 수량을 빼고 남은 수량만 신청자에게 열려요.
+          </div>
+          <div class="stock-inputs">
+            <div class="stock-item">
+              <label for="lim-bb">🫐 블루베리 한도</label>
+              <input type="number" id="lim-bb" min="0" max="999" value="50">
+            </div>
+            <div class="stock-item">
+              <label for="lim-mg">🥭 망고 한도</label>
+              <input type="number" id="lim-mg" min="0" max="999" value="50">
+            </div>
+            <div class="stock-item">
+              <label for="lim-ms">🍇 샤머 한도</label>
+              <input type="number" id="lim-ms" min="0" max="999" value="50">
+            </div>
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn pink" id="btn-save-limits">💾 재고 한도 저장</button>
+            <span id="lim-remain-desc" style="font-size:12.5px;font-weight:700;color:var(--muted);"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;">🚪 접수 오픈 상태 &amp; 백업</div>
           <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="cfg-status-desc">
-            자동: 12.24(목) 09:00 오픈
+            자동: 12.24(목) 08:50 오픈
           </div>
           <div class="ctrl-row">
             <button type="button" class="small-btn" id="btn-mode-auto">⏰ 목 08:50 자동</button>
             <button type="button" class="small-btn" id="btn-mode-open">🟢 지금 바로 열기</button>
             <button type="button" class="small-btn danger" id="btn-mode-closed">🔴 재료 소진 마감</button>
+            <a class="export-link" id="btn-export" download="prism-mochi-queue.csv" href="#">📥 CSV 명단 저장</a>
           </div>
         </div>
-      </div>
 
-      <!-- Batch Site Notice & Call Box -->
-      <div class="batch-call-card">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">📢 다음 입장 조 (최대 8명) 사이트 일괄 공지 · 호출</div>
-        <div style="font-size:13.5px;font-weight:600;margin:4px 0 8px;" id="batch-summary-text">
-          현재 대기 중인 팀이 없어요.
-        </div>
-        <input type="text" id="batch-notice-input" value="10분 뒤 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요!" placeholder="다음 조에게 일괄로 보낼 사이트 톡 내용 입력..." style="margin-bottom:8px;">
-        <div class="ctrl-row">
-          <button type="button" class="small-btn pink" id="btn-batch-mark">📢 다음 조 일괄 호출 &amp; 사이트 톡 보내기</button>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">현재 대기</div>
-          <div class="stat-val" id="st-waiting">0팀 (0명)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">🫐 블루베리 (대기)</div>
-          <div class="stat-val" id="st-bb">0개</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">🥭 망고 (대기)</div>
-          <div class="stat-val" id="st-mg">0개</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">🍇 샤머 (대기)</div>
-          <div class="stat-val" id="st-ms">0개</div>
-        </div>
-      </div>
-
-      <input type="text" id="admin-search-input" placeholder="🔍 이름 · 학반 · #번호 · 뒷번호 빠른 검색..." style="margin-bottom:8px;">
-
-      <div class="filter-row">
-        <button type="button" class="filter-chip active" data-filter="active">대기·호출</button>
-        <button type="button" class="filter-chip" data-filter="all">전체</button>
-        <button type="button" class="filter-chip" data-filter="entered">입장완료</button>
-        <button type="button" class="filter-chip" data-filter="canceled">취소</button>
-        <a class="export-link" id="btn-export" download="prism-mochi-queue.csv" href="#">CSV 저장</a>
-      </div>
-
-      <div class="filter-row hidden" id="entered-subfilters" style="margin-top:-2px;">
-        <button type="button" class="filter-chip active" data-pickup-filter="all">전체</button>
-        <button type="button" class="filter-chip" data-pickup-filter="making">🧑‍🍳 체험중</button>
-        <button type="button" class="filter-chip" data-pickup-filter="chilling">🧊 냉장중</button>
-        <button type="button" class="filter-chip" data-pickup-filter="ready">🛍️ 수령대기</button>
-        <button type="button" class="filter-chip" data-pickup-filter="picked_up">✔️ 완료</button>
-      </div>
-
-      <div class="queue-list" id="queue-list"></div>
-
-      <!-- Admin Chat Management -->
-      <div class="card" style="margin-top:14px;">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">💬 학생 문의 채팅 답변하기</div>
-        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
-          학생들이 남긴 질문에 바로 답변을 달 수 있어요.
-        </div>
-        <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </div>
-
-      <!-- Admin General Q&A Board Management -->
-      <div class="card" style="margin-top:14px;">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;">📌 기타 문의 게시판 답변하기</div>
-        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
-          예약 전·비예약자가 남긴 공개 질문에 답글을 달거나 삭제할 수 있어요.
-        </div>
-        <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </div>
-
-      <!-- 2-Step Danger Reset Box -->
-      <div class="card" style="margin-top:14px;border-color:var(--danger);">
-        <div style="font-family:'Jua',sans-serif;font-size:18px;color:var(--danger);">🗑️ 테스트 데이터 전체 초기화</div>
-        <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
-          연습·테스트로 쌓인 예약 명단과 채팅을 한 번에 비웁니다. (실제 축제 운영 중에는 절대 누르지 마세요!)
-        </div>
-        <button type="button" class="small-btn danger" id="btn-reset-all-step1">🗑️ 전체 초기화 시작</button>
-        <div id="reset-confirm-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:14px;background:var(--danger-soft);border:2px solid var(--danger);">
-          <div style="font-size:13.5px;font-weight:800;color:var(--danger);margin-bottom:8px;">
-            ⚠️ [2차 확인] 정말 모든 예약·채팅·진행단계를 영구 삭제할까요? (복구 불가)
+        <!-- 2-Step Danger Reset Box -->
+        <div class="card" style="border-color:var(--danger);">
+          <div style="font-family:'Jua',sans-serif;font-size:18px;color:var(--danger);">🗑️ 테스트 데이터 전체 초기화</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+            연습·테스트로 쌓인 예약 명단과 채팅을 한 번에 비웁니다. (실제 축제 운영 중에는 절대 누르지 마세요!)
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="small-btn danger" id="btn-reset-all-step2">🚨 네, 진짜 전부 초기화</button>
-            <button type="button" class="small-btn" id="btn-reset-all-cancel">취소</button>
+          <button type="button" class="small-btn danger" id="btn-reset-all-step1">🗑️ 전체 초기화 시작</button>
+          <div id="reset-confirm-box" class="hidden" style="margin-top:10px;padding:12px;border-radius:14px;background:var(--danger-soft);border:2px solid var(--danger);">
+            <div style="font-size:13.5px;font-weight:800;color:var(--danger);margin-bottom:8px;">
+              ⚠️ [2차 확인] 정말 모든 예약·채팅·진행단계를 영구 삭제할까요? (복구 불가)
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="small-btn danger" id="btn-reset-all-step2">🚨 네, 진짜 전부 초기화</button>
+              <button type="button" class="small-btn" id="btn-reset-all-cancel">취소</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2345,6 +2344,19 @@ input[type="text"], input[type="tel"], input[type="password"] {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  let adminTab = 'ops';
+  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adminTab = btn.dataset.adminTab;
+      document.querySelectorAll('[data-admin-tab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.adminTab === adminTab);
+      });
+      if ($('admin-tab-ops')) $('admin-tab-ops').classList.toggle('hidden', adminTab !== 'ops');
+      if ($('admin-tab-inbox')) $('admin-tab-inbox').classList.toggle('hidden', adminTab !== 'inbox');
+      if ($('admin-tab-settings')) $('admin-tab-settings').classList.toggle('hidden', adminTab !== 'settings');
+    });
+  });
+
   document.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.filter;
@@ -2622,8 +2634,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
       details.append(phoneLink, mochiText, timeSpan);
 
+      const morePanel = document.createElement('div');
+      morePanel.className = 'hidden';
+      morePanel.style.cssText = 'margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);border:1.5px solid var(--border);display:flex;flex-direction:column;gap:8px;';
+
       const etaEditRow = document.createElement('div');
-      etaEditRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;';
+      etaEditRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
       const etaInp = document.createElement('input');
       etaInp.type = 'text';
       etaInp.placeholder = '예상시간 직접 수정 (예: 09:25쯤 입장)';
@@ -2641,6 +2657,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
         showToast(item.customEta ? '예상 시간을 직접 수정했어요!' : '자동 계산으로 되돌렸어요');
       });
       etaEditRow.append(etaInp, etaSaveBtn);
+      morePanel.appendChild(etaEditRow);
+
+      const moreActions = document.createElement('div');
+      moreActions.className = 'q-actions';
+      morePanel.appendChild(moreActions);
 
       const actions = document.createElement('div');
       actions.className = 'q-actions';
@@ -2758,8 +2779,67 @@ input[type="text"], input[type="tel"], input[type="password"] {
           splitBtn.addEventListener('click', () => {
             splitPanel.classList.toggle('hidden');
           });
-          actions.append(splitBtn, splitPanel);
+          moreActions.appendChild(splitBtn);
+          morePanel.appendChild(splitPanel);
         }
+
+        const postponeBtn = document.createElement('button');
+        postponeBtn.type = 'button';
+        postponeBtn.className = 'act-btn';
+        postponeBtn.textContent = '⏭️ 순서 미루기';
+        const postponeBox = document.createElement('div');
+        postponeBox.className = 'hidden';
+        postponeBox.style.cssText = 'width:100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;';
+
+        const pushOneBtn = document.createElement('button');
+        pushOneBtn.type = 'button';
+        pushOneBtn.className = 'small-btn';
+        pushOneBtn.style.minHeight = '36px';
+        pushOneBtn.textContent = '⏭️ 1팀 뒤로';
+        pushOneBtn.addEventListener('click', () => {
+          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+          const idx = waitingList.findIndex((x) => x.id === item.id);
+          if (idx === -1 || idx >= waitingList.length - 1) {
+            showToast('이미 대기열 맨 뒤예요!');
+            return;
+          }
+          const nextItem = waitingList[idx + 1];
+          const myTs = item.createdAt;
+          item.createdAt = nextItem.createdAt;
+          nextItem.createdAt = myTs;
+          item.status = 'waiting';
+          delete item.calledAt;
+          saveEntry(nextItem);
+          saveEntry(item);
+          renderStaff();
+          showToast('⏭️ ' + item.name + '님을 1팀 뒤로 미뤘어요!');
+        });
+
+        const pushEndBtn = document.createElement('button');
+        pushEndBtn.type = 'button';
+        pushEndBtn.className = 'small-btn';
+        pushEndBtn.style.minHeight = '36px';
+        pushEndBtn.textContent = '⏬ 맨 뒤로';
+        pushEndBtn.addEventListener('click', () => {
+          const waitingList = loadEntries().filter((x) => x.status === 'waiting' || x.status === 'called');
+          const maxTs = waitingList.reduce((m, x) => Math.max(m, x.createdAt || 0), Date.now());
+          if (item.createdAt >= maxTs && waitingList[waitingList.length - 1]?.id === item.id) {
+            showToast('이미 대기열 맨 뒤예요!');
+            return;
+          }
+          item.createdAt = maxTs + 1000;
+          item.status = 'waiting';
+          delete item.calledAt;
+          saveEntry(item);
+          renderStaff();
+          showToast('⏬ ' + item.name + '님을 대기열 맨 뒤로 미뤘어요!');
+        });
+
+        postponeBox.append(pushOneBtn, pushEndBtn);
+        postponeBtn.addEventListener('click', () => {
+          postponeBox.classList.toggle('hidden');
+        });
+        actions.appendChild(postponeBtn);
 
         const chatInitBtn = document.createElement('button');
         chatInitBtn.type = 'button';
@@ -2774,11 +2854,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
           th.closed = false;
           saveThread(th);
           renderChats();
-          const aBox = $('admin-chat-list');
-          if (aBox) aBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const inboxTabBtn = document.querySelector('[data-admin-tab="inbox"]');
+          if (inboxTabBtn) inboxTabBtn.click();
           showToast('💬 ' + item.name + '님과의 채팅방을 열었어요!');
         });
-        actions.appendChild(chatInitBtn);
+        moreActions.appendChild(chatInitBtn);
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
@@ -2795,7 +2875,17 @@ input[type="text"], input[type="tel"], input[type="password"] {
             renderStaff();
           }
         });
-        actions.appendChild(cancelBtn);
+        moreActions.appendChild(cancelBtn);
+
+        const moreToggleBtn = document.createElement('button');
+        moreToggleBtn.type = 'button';
+        moreToggleBtn.className = 'act-btn';
+        moreToggleBtn.textContent = '⚙️ 더보기';
+        moreToggleBtn.addEventListener('click', () => {
+          morePanel.classList.toggle('hidden');
+        });
+        actions.appendChild(moreToggleBtn);
+        actions.appendChild(postponeBox);
       } else {
         if (item.status === 'entered') {
           if (!item.pickupState) {
@@ -2879,7 +2969,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         actions.appendChild(restoreBtn);
       }
 
-      card.append(top, details, etaEditRow, actions);
+      card.append(top, details, actions, morePanel);
       container.appendChild(card);
     });
   }
@@ -3025,6 +3115,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
     const aBox = $('admin-chat-list');
     if (aBox) {
       const threads = loadChats().filter((th) => !th.closed);
+      const totalUnread = threads.reduce((acc, th) => acc + th.messages.filter((m) => m.from === 'student' && !m.readByAdmin).length, 0);
+      const inboxTab = $('btn-admin-tab-inbox');
+      if (inboxTab) {
+        inboxTab.textContent = totalUnread > 0 ? '💬 문의·톡 (' + totalUnread + ')' : '💬 문의·톡';
+      }
       aBox.textContent = '';
       if (threads.length === 0) {
         const em = document.createElement('div');
