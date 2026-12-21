@@ -1133,7 +1133,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     <div class="card pin-card" id="pin-gate">
       <div style="font-family:'Jua',sans-serif;font-size:23px;margin-bottom:6px;">🔒 스태프 관리자 인증</div>
       <div style="font-size:14px;color:var(--muted);font-weight:600;margin-bottom:14px;">
-        접수자 명단·재고 설정·문자 발송은 관리자 비밀번호를 입력해야 열려요.
+        접수자 명단·재고 설정·실시간 호출 관리는 관리자 비밀번호를 입력해야 열려요.
       </div>
       <input type="password" id="inp-pin" inputmode="numeric" placeholder="관리자 비밀번호 입력" maxlength="12" style="text-align:center;margin-bottom:10px;">
       <div class="error-msg" id="pin-error"></div>
@@ -1227,11 +1227,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
           <button type="button" class="small-btn" data-callmins="5">5분 뒤</button>
           <button type="button" class="small-btn" data-callmins="15">15분 뒤</button>
         </div>
-        <textarea id="batch-sms-text" class="sms-preview" style="margin-top:8px;" placeholder="단체 문자 내용을 직접 수정할 수 있어요"></textarea>
         <div class="ctrl-row">
           <a class="small-btn pink" href="prompt:PRISM 요거트 찹쌀떡 미니앱에서 다음 조 대기자들에게 입장 안내 전화 돌려줘" id="btn-pickle-call">📞 피클 AI로 다음 조 전화 돌리기</a>
-          <a class="small-btn" id="btn-batch-sms" href="#">📩 다음 조 단체 문자 (외부 웹용)</a>
-          <button type="button" class="small-btn" id="btn-batch-mark">✅ 다음 조 전체 연락완료 처리</button>
+          <button type="button" class="small-btn" id="btn-batch-mark">✅ 다음 조 전체 호출·연락완료 처리</button>
         </div>
       </div>
 
@@ -1970,28 +1968,17 @@ input[type="text"], input[type="tel"], input[type="password"] {
     $('waiting-badge').textContent = active.length;
 
     const { batch, totalPeople } = getNextBatch(waitingOnly);
-    const batchPhones = batch.map((x) => String(x.phone).replace(/\D/g, '')).join(',');
     if (batch.length > 0) {
       const nums = batch.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ');
       $('batch-summary-text').textContent = '다음 1조 (' + batch.length + '팀 · ' + totalPeople + '명): ' + nums;
-      const groupMsg = '[신목고 PRISM] 요거트 찹쌀떡 체험 입장 ' + callAheadMins + '분 전입니다! (' + batch.map((x) => '#' + String(x.num).padStart(2, '0')).join(', ') + ') 호연관 3층 끝 가정실 앞으로 와주세요! (순서 미루기 불가)';
-      $('batch-sms-text').value = groupMsg;
-      $('btn-batch-sms').href = 'sms:' + batchPhones + '?body=' + encodeURIComponent(groupMsg);
       localStorage.setItem('prism_call_queue', JSON.stringify({
         mins: callAheadMins,
         targets: batch.map((x) => ({ num: x.num, name: x.name, people: x.people, phone: x.phone }))
       }));
     } else {
       $('batch-summary-text').textContent = '현재 새로 호출할 대기 팀이 없어요.';
-      $('batch-sms-text').value = '';
-      $('btn-batch-sms').href = '#';
       localStorage.removeItem('prism_call_queue');
     }
-    $('batch-sms-text').oninput = () => {
-      if (batchPhones) {
-        $('btn-batch-sms').href = 'sms:' + batchPhones + '?body=' + encodeURIComponent($('batch-sms-text').value);
-      }
-    };
 
     const csvBlob = new Blob([buildCSV(all)], { type: 'text/csv;charset=utf-8;' });
     $('btn-export').href = URL.createObjectURL(csvBlob);
@@ -2081,8 +2068,6 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
       details.append(phoneLink, mochiText, timeSpan);
 
-      const etaRange = item.customEta || (etaMap[item.id] ? etaMap[item.id].rangeClock : '곧 입장');
-      const msgs = makeSmsTexts(item, etaRange);
       const etaEditRow = document.createElement('div');
       etaEditRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;';
       const etaInp = document.createElement('input');
@@ -2102,60 +2087,6 @@ input[type="text"], input[type="tel"], input[type="password"] {
         showToast(item.customEta ? '예상 시간을 직접 수정했어요!' : '자동 계산으로 되돌렸어요');
       });
       etaEditRow.append(etaInp, etaSaveBtn);
-      const smsBox = document.createElement('div');
-      smsBox.className = 'sms-box';
-
-      const smsLabel = document.createElement('div');
-      smsLabel.style.fontSize = '12.5px';
-      smsLabel.style.fontWeight = '700';
-      smsLabel.style.color = 'var(--muted)';
-      smsLabel.textContent = '💬 문자 템플릿 & 수동 작성 (아래 창에서 직접 수정 후 복사하거나 외부 웹에선 버튼으로 바로 전송)';
-
-      const smsRow = document.createElement('div');
-      smsRow.className = 'sms-row';
-
-      const smsPrev = document.createElement('textarea');
-      smsPrev.className = 'sms-preview';
-      smsPrev.value = msgs.callNow;
-
-      const sendLink = document.createElement('a');
-      sendLink.className = 'sms-link primary';
-      sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
-      sendLink.textContent = '📩 이 내용으로 문자 열기 (외부 웹용)';
-
-      smsPrev.addEventListener('input', () => {
-        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
-      });
-
-      const fillBtn1 = document.createElement('button');
-      fillBtn1.type = 'button';
-      fillBtn1.className = 'sms-link';
-      fillBtn1.textContent = callAheadMins + '분 전 템플릿';
-      fillBtn1.addEventListener('click', () => {
-        smsPrev.value = msgs.callNow;
-        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
-      });
-
-      const fillBtn2 = document.createElement('button');
-      fillBtn2.type = 'button';
-      fillBtn2.className = 'sms-link';
-      fillBtn2.textContent = '예상시각 템플릿';
-      fillBtn2.addEventListener('click', () => {
-        smsPrev.value = msgs.confirm;
-        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
-      });
-
-      const fillBtn3 = document.createElement('button');
-      fillBtn3.type = 'button';
-      fillBtn3.className = 'sms-link';
-      fillBtn3.textContent = '소진 마감 템플릿';
-      fillBtn3.addEventListener('click', () => {
-        smsPrev.value = msgs.soldout;
-        sendLink.href = 'sms:' + digits + '?body=' + encodeURIComponent(smsPrev.value);
-      });
-
-      smsRow.append(fillBtn1, fillBtn2, fillBtn3, sendLink);
-      smsBox.append(smsLabel, smsRow, smsPrev);
 
       const actions = document.createElement('div');
       actions.className = 'q-actions';
@@ -2214,7 +2145,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         actions.appendChild(restoreBtn);
       }
 
-      card.append(top, details, etaEditRow, smsBox, actions);
+      card.append(top, details, etaEditRow, actions);
       container.appendChild(card);
     });
   }
