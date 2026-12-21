@@ -1400,8 +1400,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
         renderChats();
       }
       if (!$('view-staff').classList.contains('hidden') && adminUnlocked) {
-        renderStaff();
-        renderChats();
+        const ae = document.activeElement;
+        const typingInAdminChat = ae && $('admin-chat-list') && $('admin-chat-list').contains(ae);
+        const typingInQueue = ae && $('queue-list') && $('queue-list').contains(ae);
+        if (!typingInQueue) renderStaff();
+        if (!typingInAdminChat) renderChats();
       }
     } catch (e) {
     } finally {
@@ -2547,7 +2550,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
       if (k && k.startsWith(CHAT_PREFIX)) {
         try {
           const item = JSON.parse(localStorage.getItem(k));
-          if (item && item.entryId) list.push(item);
+          if (item && item.entryId) {
+            if (!Array.isArray(item.messages)) item.messages = [];
+            list.push(item);
+          }
         } catch (e) {}
       }
     }
@@ -2558,7 +2564,11 @@ input[type="text"], input[type="tel"], input[type="password"] {
   function getThread(entryId, fallbackMeta) {
     try {
       const raw = localStorage.getItem(CHAT_PREFIX + entryId);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.messages)) parsed.messages = [];
+        return parsed;
+      }
     } catch (_) {}
     return {
       entryId: entryId,
