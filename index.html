@@ -1125,6 +1125,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <div class="field">
           <div class="agree-box">
             <div>🥛 <strong>알레르기 안내</strong>: 우유·그릭요거트(유제품), 찹쌀, 과일이 들어가요.</div>
+            <div>🧊 <strong>만든 뒤 냉장 보관 &amp; 수령 안내</strong>: 체험으로 만든 찹쌀떡은 <strong>냉장고에서 20~30분 식힌 뒤 완성</strong>돼요! 스태프가 냉장고에 넣은 후 <strong>수령 호출(사이트 [🔍 내 대기 확인] 알림 · 전화)</strong>을 드리면 기술실로 다시 찾으러 오시면 됩니다!</div>
             <div>🚫 <strong>중복 참여 불가</strong>: 같은 전화번호로는 재신청할 수 없으며, <strong>일행 번호로 대신 신청하더라도 입장 시 도장 확인에서 이미 PRISM 도장이 있으면 참여할 수 없어요!</strong></div>
             <div>⏳ <strong>뒷번호 시간 마감 안내</strong>: <strong>재료가 남아 있더라도 부스 종료 시간(11:30)상 체험 진행이 어려울 경우 뒷번호 예약이 취소될 수 있습니다.</strong></div>
             <div>🪑 <strong>8명 정원 쪼개짐 안내</strong>: 앞 팀과 합쳐 8명이 넘으면(예: 5명+4명), <strong>남은 자리에 나눠 들어가거나 뒷순서 소수 팀이 먼저 입장 후 다음 타임에 함께 참여</strong>할 수 있어요! (단, <strong>남은 재고가 충분할 때만</strong> 다음 타임 이월 가능 · 재고 소진 시 순서대로 마감)</div>
@@ -1208,8 +1209,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           가운데에 요거트 한 스푼 + 물기 뺀 과일 올리기! 욕심내서 많이 넣으면 터져요 🥲
         </div>
         <div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);">
-          <strong>4️⃣ 꼬집어 닫고 포장!</strong><br>
-          만두 빚듯 끝을 꾹꾹 오므려 전분 살짝 묻히고, 랩으로 싸서 이름 스티커 붙이면 완성!
+          <strong>4️⃣ 꼬집어 닫고 포장 → 냉장고에 식히기!</strong><br>
+          만두 빚듯 끝을 꾹꾹 오므려 전분 살짝 묻히고, 랩으로 싸서 이름 스티커 붙인 뒤 냉장고에 넣어요! (20~30분 식힌 뒤 <strong>수령 호출 알림/전화</strong> 받으면 기술실로 찾으러 오세요 🧊)
         </div>
         <div style="padding:8px 11px;border-radius:10px;background:var(--danger-soft);border:1.5px solid var(--danger);font-size:12.5px;font-weight:700;color:var(--danger);">
           ⚠️ 알레르기(유제품·과일) 있으면 꼭 미리 말씀해 주시고, 입장 시 PRISM 도장이 이미 있으면 참여가 어려워요!
@@ -1845,8 +1846,27 @@ input[type="text"], input[type="tel"], input[type="password"] {
       } else {
         const doneEl = document.createElement('div');
         doneEl.className = 'eta-big';
-        doneEl.textContent = item.status === 'entered' ? '✅ 입장 완료되었어요!' : '취소된 접수입니다.';
-        stBox.appendChild(doneEl);
+        const subEl = document.createElement('div');
+        subEl.style.cssText = 'font-size:13px;font-weight:700;color:var(--muted);margin-top:4px;';
+        if (item.status === 'entered') {
+          if (item.pickupState === 'chilling') {
+            doneEl.textContent = '🧊 냉장고에서 식히는 중이에요!';
+            subEl.textContent = '20~30분 뒤 다 식으면 수령 호출 알림/전화를 드릴게요.';
+          } else if (item.pickupState === 'ready') {
+            doneEl.textContent = '🛍️ 수령 가능! 찾으러 오세요!';
+            doneEl.style.color = 'var(--pink)';
+            subEl.textContent = '만드신 찹쌀떡이 시원하게 완성되었어요! 호연관 3층 기술실로 와주세요.';
+          } else if (item.pickupState === 'picked_up') {
+            doneEl.textContent = '🎉 수령 완료! 맛있게 드세요!';
+            subEl.textContent = 'PRISM 부스에 참여해 주셔서 감사합니다.';
+          } else {
+            doneEl.textContent = '✅ 입장 완료! (체험 진행 중)';
+            subEl.textContent = '다 만들고 냉장고에 넣으면 보관중 상태로 바뀌어요.';
+          }
+        } else {
+          doneEl.textContent = '취소된 접수입니다.';
+        }
+        stBox.append(doneEl, subEl);
       }
 
       const mochiEl = document.createElement('div');
@@ -2715,12 +2735,82 @@ input[type="text"], input[type="tel"], input[type="password"] {
         });
         actions.appendChild(cancelBtn);
       } else {
+        if (item.status === 'entered') {
+          if (!item.pickupState) {
+            const chillBtn = document.createElement('button');
+            chillBtn.type = 'button';
+            chillBtn.className = 'act-btn call';
+            chillBtn.textContent = '🧊 냉장 보관중';
+            chillBtn.addEventListener('click', () => {
+              item.pickupState = 'chilling';
+              saveEntry(item);
+              renderStaff();
+              showToast('🧊 ' + item.name + '님 찹쌀떡을 냉장 보관중으로 표시했어요!');
+            });
+            actions.appendChild(chillBtn);
+          } else if (item.pickupState === 'chilling') {
+            const readyBtn = document.createElement('button');
+            readyBtn.type = 'button';
+            readyBtn.className = 'act-btn enter';
+            readyBtn.textContent = '🛍️ 수령 호출 (톡 알림)';
+            readyBtn.addEventListener('click', () => {
+              item.pickupState = 'ready';
+              saveEntry(item);
+              const pDigits = String(item.phone || '').replace(/\D/g, '');
+              const th = getThread(item.id, {
+                name: item.name,
+                num: item.num,
+                last4: pDigits.slice(-4)
+              });
+              th.closed = false;
+              th.messages.push({
+                from: 'admin',
+                text: '🛍️ [수령 안내] ' + item.name + '님! 만드신 찹쌀떡이 냉장고에서 다 식었어요. 호연관 3층 기술실로 찾으러 와주세요!',
+                ts: Date.now(),
+                readByStudent: false
+              });
+              saveThread(th);
+              renderStaff();
+              renderChats();
+              showToast('🛍️ ' + item.name + '님께 수령 호출 알림을 보냈어요!');
+            });
+            actions.appendChild(readyBtn);
+          } else if (item.pickupState === 'ready') {
+            const pickedBtn = document.createElement('button');
+            pickedBtn.type = 'button';
+            pickedBtn.className = 'act-btn enter';
+            pickedBtn.textContent = '✔️ 수령 완료';
+            pickedBtn.addEventListener('click', () => {
+              item.pickupState = 'picked_up';
+              saveEntry(item);
+              renderStaff();
+              showToast('✔️ ' + item.name + '님 수령 완료 처리했어요!');
+            });
+            actions.appendChild(pickedBtn);
+          } else {
+            const doneBadge = document.createElement('span');
+            doneBadge.style.cssText = 'font-size:13px;font-weight:800;color:var(--green);padding:8px 4px;';
+            doneBadge.textContent = '🎉 수령 완료됨';
+            actions.appendChild(doneBadge);
+          }
+
+          if (item.pickupState !== 'picked_up') {
+            const telLink = document.createElement('a');
+            telLink.className = 'act-btn';
+            telLink.style.cssText = 'text-decoration:none;display:inline-flex;align-items:center;justify-content:center;';
+            telLink.href = 'tel:' + String(item.phone || '').replace(/\D/g, '');
+            telLink.textContent = '📞 전화 걸기';
+            actions.appendChild(telLink);
+          }
+        }
+
         const restoreBtn = document.createElement('button');
         restoreBtn.type = 'button';
         restoreBtn.className = 'act-btn';
         restoreBtn.textContent = '↩ 대기중으로 되돌리기';
         restoreBtn.addEventListener('click', () => {
           item.status = 'waiting';
+          delete item.pickupState;
           saveEntry(item);
           renderStaff();
         });
