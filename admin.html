@@ -431,7 +431,7 @@ button:active {
         <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
           <strong style="color:var(--pink);">1️⃣ 대기 중인 사람 (호출 → 전화 → 입장)</strong><br>
           • <strong>기본은 일괄호출!</strong> 앞 팀 <strong>🍓 3. 과일</strong> 때 왼쪽 <strong>📢 일괄 호출</strong> 1번만 클릭 (개별 <strong>📢 호출</strong>은 1팀만 따로 부를 때)<br>
-          • <strong>5분 초과만 전화:</strong> <strong>호출됨 (5분)</strong> 넘은 팀만 <strong>📞 전화</strong> → 부재 시 바로 <strong>✕ 취소</strong><br>
+          • <strong>3분 초과만 전화:</strong> <strong>호출됨 (3분)</strong> 넘은 팀만 <strong>📞 전화</strong> → 부재 시 바로 <strong>✕ 취소</strong><br>
           • <strong>도착 시:</strong> <strong>✅ 입장완료</strong> + 오른쪽 <strong>🚀 다음 타임(+1)</strong>
         </div>
         <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
@@ -465,7 +465,7 @@ button:active {
           <div style="font-family:'Jua',sans-serif;font-size:17px;">📢 다음 조 (최대 8명) 일괄 호출</div>
           <div style="font-size:13px;font-weight:700;margin:4px 0 8px;" id="batch-summary-text">현재 대기 중인 팀이 없어요.</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <input type="text" id="batch-notice-input" value="5분 내로 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요! (미도착·부재 시 자동 취소)" placeholder="다음 조에게 보낼 사이트 톡..." style="flex:1;min-width:200px;min-height:38px;">
+            <input type="text" id="batch-notice-input" value="3분 내로 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요! (미도착·부재 시 자동 취소)" placeholder="다음 조에게 보낼 사이트 톡..." style="flex:1;min-width:200px;min-height:38px;">
             <button type="button" class="small-btn pink" id="btn-batch-mark" style="min-height:38px;">📢 일괄 호출</button>
           </div>
         </div>
@@ -840,7 +840,7 @@ button:active {
       showToast('호출할 대기 팀이 없어요.');
       return;
     }
-    const noticeText = ($('batch-notice-input').value || '').trim() || '5분 내로 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요! (미도착·부재 시 자동 취소)';
+    const noticeText = ($('batch-notice-input').value || '').trim() || '3분 내로 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요! (미도착·부재 시 자동 취소)';
     const now = Date.now();
     batch.selected.forEach((item) => {
       item.status = 'called';
@@ -1068,7 +1068,7 @@ button:active {
       if (item.status === 'waiting') pill.textContent = '대기중';
       else if (item.status === 'called') {
         const mins = item.calledAt ? Math.floor((Date.now() - item.calledAt) / 60000) : 0;
-        pill.textContent = mins >= 5 ? '호출됨 (' + mins + '분 경과 · 노쇼주의)' : '호출됨 (' + mins + '분)';
+        pill.textContent = mins >= 3 ? '호출됨 (' + mins + '분 경과 · 노쇼주의)' : '호출됨 (' + mins + '분)';
       } else if (item.status === 'entered') {
         const ps = item.pickupState || 'making';
         pill.textContent = ps === 'chilling' ? '🧊 냉장중' : ps === 'ready' ? '🛍️ 수령대기' : ps === 'picked_up' ? '✔️ 완료' : '🧑‍🍳 체험중';
@@ -1207,6 +1207,30 @@ button:active {
       }
 
       card.appendChild(acts);
+
+      if (item.status === 'waiting' || item.status === 'called') {
+        const etaRow = document.createElement('div');
+        etaRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px;';
+        const etaInp = document.createElement('input');
+        etaInp.type = 'text';
+        etaInp.placeholder = '🕒 입장 시간 안내 (예: 09:30~09:42)';
+        etaInp.value = item.eta || '';
+        etaInp.style.cssText = 'flex:1;min-height:34px;padding:4px 10px;font-size:12.5px;';
+        const etaBtn = document.createElement('button');
+        etaBtn.type = 'button';
+        etaBtn.className = 'small-btn';
+        etaBtn.style.cssText = 'min-height:34px;padding:0 10px;font-size:12px;';
+        etaBtn.textContent = '🕒 저장';
+        etaBtn.addEventListener('click', () => {
+          item.eta = (etaInp.value || '').trim();
+          saveEntry(item);
+          showToast('🕒 ' + item.name + '님 입장 시간 안내를 저장했어요.');
+        });
+        etaRow.appendChild(etaInp);
+        etaRow.appendChild(etaBtn);
+        card.appendChild(etaRow);
+      }
+
       qBox.appendChild(card);
     });
   }
