@@ -1140,14 +1140,35 @@ input:focus { border-color: var(--pink); background: var(--surface); }
       const msgs = document.createElement('div');
       msgs.style.cssText = 'display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;margin-bottom:8px;';
       th.messages.forEach((m) => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = m.from === 'admin'
+          ? 'display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;'
+          : 'display:flex;align-items:flex-end;justify-content:flex-start;gap:4px;';
         const line = document.createElement('div');
         line.style.cssText = m.from === 'admin'
-          ? 'align-self:flex-end;background:var(--pink);color:#FFF;padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;'
-          : 'align-self:flex-start;background:var(--surface);border:1.5px solid var(--border);padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;';
+          ? 'background:var(--pink);color:#FFF;padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;'
+          : 'background:var(--surface);border:1.5px solid var(--border);padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;';
         line.textContent = m.text;
-        msgs.appendChild(line);
+        const unreadMark = ((m.from === 'admin' && !m.readByStudent) || (m.from === 'student' && !m.readByAdmin));
+        if (unreadMark) {
+          const u = document.createElement('span');
+          u.style.cssText = 'font-size:11px;font-weight:900;color:var(--mango);';
+          u.textContent = '1';
+          if (m.from === 'admin') wrap.append(u, line);
+          else wrap.append(line, u);
+        } else {
+          wrap.appendChild(line);
+        }
+        msgs.appendChild(wrap);
       });
+      if (th.studentTypingAt && Date.now() - th.studentTypingAt < 6000) {
+        const typ = document.createElement('div');
+        typ.style.cssText = 'align-self:flex-start;background:var(--surface);border:1.5px dashed var(--pink);color:var(--pink);padding:4px 10px;border-radius:10px;font-size:12px;font-weight:800;';
+        typ.textContent = '👤 ••• 학생이 입력 중...';
+        msgs.appendChild(typ);
+      }
       box.appendChild(msgs);
+      msgs.scrollTop = msgs.scrollHeight;
 
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:6px;';
@@ -1155,6 +1176,43 @@ input:focus { border-color: var(--pink); background: var(--surface); }
       inp.type = 'text';
       inp.placeholder = '답변 입력...';
       inp.style.minHeight = '36px';
+
+      const markStudentRead = () => {
+        let changed = false;
+        th.messages.forEach((m) => {
+          if (m.from === 'student' && !m.readByAdmin) {
+            m.readByAdmin = true;
+            changed = true;
+          }
+        });
+        if (changed) saveThread(th);
+      };
+      inp.addEventListener('focus', markStudentRead);
+      box.addEventListener('click', (ev) => {
+        if (ev.target !== inp && ev.target.tagName !== 'BUTTON') {
+          markStudentRead();
+          renderChats();
+        }
+      });
+
+      let lastAdminTypingPush = 0;
+      inp.addEventListener('input', () => {
+        markStudentRead();
+        const hasText = inp.value.trim().length > 0;
+        const now = Date.now();
+        if (hasText) {
+          if (!th.adminTypingAt || now - lastAdminTypingPush > 1200) {
+            th.adminTypingAt = now;
+            lastAdminTypingPush = now;
+            saveThread(th);
+          }
+        } else if (th.adminTypingAt) {
+          th.adminTypingAt = 0;
+          lastAdminTypingPush = 0;
+          saveThread(th);
+        }
+      });
+
       const sendBtn = document.createElement('button');
       sendBtn.type = 'button';
       sendBtn.className = 'small-btn pink';
@@ -1163,6 +1221,8 @@ input:focus { border-color: var(--pink); background: var(--surface); }
         const txt = (inp.value || '').trim();
         if (!txt) return;
         th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
+        th.adminTypingAt = 0;
+        lastAdminTypingPush = 0;
         th.messages.push({ from: 'admin', text: txt, at: Date.now(), readByStudent: false });
         saveThread(th);
         renderChats();

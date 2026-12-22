@@ -3463,12 +3463,34 @@ input[type="text"], input[type="tel"], input[type="password"] {
   $('btn-chat-logout').addEventListener('click', resetChatToHome);
   $('btn-chat-back-home').addEventListener('click', resetChatToHome);
 
+  let lastStudentTypingPush = 0;
+  $('chat-msg').addEventListener('input', () => {
+    if (!activeChatEntryId) return;
+    const th = getThread(activeChatEntryId);
+    if (th.closed) return;
+    const hasText = $('chat-msg').value.trim().length > 0;
+    const now = Date.now();
+    if (hasText) {
+      if (!th.studentTypingAt || now - lastStudentTypingPush > 1200) {
+        th.studentTypingAt = now;
+        lastStudentTypingPush = now;
+        saveThread(th);
+      }
+    } else if (th.studentTypingAt) {
+      th.studentTypingAt = 0;
+      lastStudentTypingPush = 0;
+      saveThread(th);
+    }
+  });
+
   $('btn-chat-send').addEventListener('click', () => {
     if (!activeChatEntryId) return;
     const text = $('chat-msg').value.trim();
     if (!text) { showToast('문의 내용을 입력해 주세요'); return; }
     const th = getThread(activeChatEntryId);
     if (th.closed) { showToast('종료된 채팅이에요'); return; }
+    th.studentTypingAt = 0;
+    lastStudentTypingPush = 0;
     th.messages.push({ from: 'student', text: text, readByAdmin: false, ts: Date.now() });
     saveThread(th);
     $('chat-msg').value = '';
