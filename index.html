@@ -1157,7 +1157,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div>📢 <strong>공지·대기·문의는 이 사이트에서!</strong>: 대기번호 및 입장시간 안내는 이 사이트로 진행돼요! <strong>입장 10분 전에 전화는 드리지만, 세부 공지사항·시간 변경·관리자 톡 알림은 [🔍 내 대기 확인]에 본인 전화번호 뒤 4자리를 넣고 🔄 새로고침하면서 꼭 수시로 확인해 주세요!</strong></div>
             <label class="agree-label">
               <input type="checkbox" id="chk-agree" checked>
-              <span><strong>[🔍 내 대기 확인]에 뒷번호를 넣고 수시로 새로고침</strong>해 공지·입장시간·관리자 톡을 확인하며, <strong>10분 전 호출 시 5분 내 기술실 이동 · 중복참여 불가 · 시간상 뒷번호 취소 가능성</strong>을 확인했어요.</span>
+              <span><strong>[🔍 내 대기 확인]에 뒷번호를 넣고 수시로 새로고침</strong>해 공지·입장시간·관리자 톡을 확인하며, <strong>호출(약 5~7분 전) 시 5분 내 기술실 이동 · 없는 번호 및 전화 미수신 시 취소 · 기기당 1회 중복참여 불가</strong>를 확인했어요.</span>
             </label>
           </div>
           <div class="error-msg" id="form-error" role="alert"></div>
@@ -2425,6 +2425,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
     try {
       await syncFromFirebase(true);
       const st = getStockStatus();
+      const deviceSubId = localStorage.getItem('prism_device_submitted_id');
+      if (deviceSubId) {
+        const prevDeviceEntry = loadEntries().find((x) => x.id === deviceSubId && x.status !== 'canceled');
+        if (prevDeviceEntry) {
+          err.textContent = '이 기기에서 이미 접수한 내역이 있어요! (1기기 1회 제한 · [🔍 내 대기 확인]에서 확인해 주세요)';
+          return;
+        } else {
+          localStorage.removeItem('prism_device_submitted_id');
+        }
+      }
       const dupEntry = loadEntries().find((x) => x.status !== 'canceled' && String(x.phone).replace(/\D/g, '') === digits);
       if (dupEntry) {
         err.textContent = '이미 접수된 전화번호예요! (중복 신청 불가 · 내 대기 확인 탭에서 순서를 조회해 주세요)';
@@ -2497,6 +2507,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         return;
       }
 
+      localStorage.setItem('prism_device_submitted_id', entry.id);
       const all = verifyEntries;
       const saved = all.find((x) => x.id === entry.id) || { num: all.length };
       const aheadList = all.filter((x) => x.id !== entry.id && (x.status === 'waiting' || x.status === 'called'));
