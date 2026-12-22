@@ -78,66 +78,109 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Theater Curtain Overlay */
+/* Native App Splash Intro & Smooth Motion */
 #curtain-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  pointer-events: none;
-  overflow: hidden;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 38%, #FFFDF9 0%, #FFF2F7 58%, #FFE5F0 100%);
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
 }
 
-.curtain-panel {
-  width: 50%;
-  height: 100%;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      #C81E68 0px,
-      #FF4F93 18px,
-      #9E1450 36px,
-      #E8367D 54px
-    );
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
-  transition: transform 1.25s cubic-bezier(0.77, 0, 0.175, 1);
-  position: relative;
-}
-
-.curtain-panel::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0;
-  width: 10px;
-  background: linear-gradient(180deg, #FFD166, #F59E0B, #FFD166);
-}
-
-.curtain-left::after { right: 0; }
-.curtain-right::after { left: 0; }
-
-#curtain-overlay.open .curtain-left { transform: translateX(-104%); }
-#curtain-overlay.open .curtain-right { transform: translateX(104%); }
-
-.curtain-crest {
-  position: absolute;
-  top: 46%; left: 50%;
-  transform: translate(-50%, -50%);
-  background: #FFF7E8;
-  color: #3A2539;
-  border: 3px solid #FFD166;
-  border-radius: 999px;
-  padding: 12px 24px;
-  font-family: 'Jua', sans-serif;
-  font-size: clamp(18px, 4.5vw, 26px);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  white-space: nowrap;
-  transition: opacity 0.45s ease, transform 0.45s ease;
-  z-index: 2;
-}
-
-#curtain-overlay.open .curtain-crest {
+#curtain-overlay.open {
   opacity: 0;
-  transform: translate(-50%, -65%) scale(0.88);
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.splash-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  animation: splashPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  object-fit: cover;
+  box-shadow: 0 16px 36px rgba(255, 79, 147, 0.22), 0 4px 12px rgba(58, 37, 57, 0.08);
+  border: 3px solid #FFFFFF;
+}
+
+.splash-badge {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 79, 147, 0.12);
+  color: #E8367D;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.splash-title {
+  font-family: 'Jua', sans-serif;
+  font-size: clamp(24px, 5.5vw, 30px);
+  color: #3A2539;
+  letter-spacing: -0.02em;
+}
+
+.splash-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #8A6F88;
+}
+
+.splash-loader {
+  margin-top: 10px;
+  width: 112px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 79, 147, 0.15);
+  overflow: hidden;
+}
+
+.splash-loader-bar {
+  width: 48%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FF4F93, #FF85B3);
+  animation: splashBar 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes splashPopIn {
+  0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes splashBar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+@keyframes viewFadeIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.view-animate {
+  animation: viewFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button:active, .mode-btn:active, .small-btn:active, .submit-btn:active {
+  transform: scale(0.97);
+  transition: transform 0.12s ease;
 }
 
 /* Chiikawa-style Bouncing Mochi Stage */
@@ -859,9 +902,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
 </head>
 <body>
 <div id="curtain-overlay" aria-hidden="true">
-  <div class="curtain-panel curtain-left"></div>
-  <div class="curtain-panel curtain-right"></div>
-  <div class="curtain-crest">🎭 PRISM 요거트 찹쌀떡 극장 OPEN! ✨</div>
+  <div class="splash-box">
+    <img src="icon-180.png" alt="PRISM 앱 로고" class="splash-icon">
+    <span class="splash-badge">PRISM · 사회과학융합부</span>
+    <div class="splash-title">요거트 과일 찹쌀떡</div>
+    <div class="splash-sub">신목고 제37회 새나무제 · 실시간 예약</div>
+    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+  </div>
 </div>
 
 <div class="wrap">
@@ -873,7 +920,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
           <span class="club-pill">✨ 신목고 제37회 새나무제 · PRISM</span>
           <div style="display:flex;gap:6px;align-items:center;">
             <button type="button" class="replay-btn" id="btn-refresh-top">🔄 새로고침</button>
-            <button type="button" class="replay-btn" id="btn-replay-curtain">🎭 막 다시 열기</button>
+            <button type="button" class="replay-btn" id="btn-replay-curtain">✨ 인트로 보기</button>
           </div>
         </div>
         <h1>요거트 과일 찹쌀떡 부스</h1>
@@ -1825,6 +1872,12 @@ input[type="text"], input[type="tel"], input[type="password"] {
     $('view-lookup').classList.toggle('hidden', mode !== 'lookup');
     if ($('view-chat')) $('view-chat').classList.toggle('hidden', mode !== 'chat');
     $('view-staff').classList.toggle('hidden', mode !== 'staff');
+    const activeView = $('view-' + mode);
+    if (activeView) {
+      activeView.classList.remove('view-animate');
+      void activeView.offsetWidth;
+      activeView.classList.add('view-animate');
+    }
     if (mode === 'signup') refreshGate();
     else if (mode === 'lookup') renderLookup();
     else if (mode === 'chat') {
@@ -3248,14 +3301,14 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   function playCurtain() {
     const ov = $('curtain-overlay');
+    if (!ov) return;
     ov.classList.remove('open');
     ov.classList.remove('hidden');
     void ov.offsetWidth;
     setTimeout(() => {
       ov.classList.add('open');
-      launchConfetti(16);
-      setTimeout(() => ov.classList.add('hidden'), 1350);
-    }, 220);
+      setTimeout(() => ov.classList.add('hidden'), 680);
+    }, 850);
   }
 
   let activeChatEntryId = null;
