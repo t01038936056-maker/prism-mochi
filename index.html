@@ -1266,7 +1266,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
         </div>
       </div>
     </div>
+  </section>
 
+  <!-- CHAT VIEW (Dedicated 1:1 Chat & Q&A) -->
+  <section id="view-chat" class="hidden">
     <!-- Student <-> Admin 1:1 KakaoTalk-style Chat -->
     <div class="card" id="student-chat-card">
       <h2 class="sec-title">💬 관리자 1:1 문의 채팅</h2>
@@ -1580,6 +1583,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
         renderQna();
         if (!$('view-lookup').classList.contains('hidden')) {
           if (($('inp-lookup').value || '').trim()) renderLookup();
+        }
+        if ($('view-chat') && !$('view-chat').classList.contains('hidden')) {
           renderChats();
         }
         checkMyAlertStatus();
@@ -1825,16 +1830,15 @@ input[type="text"], input[type="tel"], input[type="password"] {
     if ($('tab-chat')) $('tab-chat').classList.toggle('active', mode === 'chat');
     $('tab-staff').classList.toggle('active', mode === 'staff');
     $('view-signup').classList.toggle('hidden', mode !== 'signup');
-    $('view-lookup').classList.toggle('hidden', mode !== 'lookup' && mode !== 'chat');
+    $('view-lookup').classList.toggle('hidden', mode !== 'lookup');
+    if ($('view-chat')) $('view-chat').classList.toggle('hidden', mode !== 'chat');
     $('view-staff').classList.toggle('hidden', mode !== 'staff');
     if (mode === 'signup') refreshGate();
     else if (mode === 'lookup') renderLookup();
     else if (mode === 'chat') {
-      renderLookup();
-      setTimeout(() => {
-        const card = $('student-chat-card');
-        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 60);
+      renderChats();
+      renderQna();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     else {
       $('pin-gate').classList.toggle('hidden', adminUnlocked);
@@ -2025,9 +2029,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
           saveThread(th);
           renderChats();
           renderStageTrackers();
-          renderLookup();
-          const sc = $('student-chat-card');
-          if (sc) sc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          switchMode('chat');
         });
         chatAlert.append(alertTxt, openChatBtn);
         card.appendChild(chatAlert);
@@ -3973,7 +3975,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   setInterval(() => {
     syncFromFirebase(false);
     refreshGate();
-    if (activeChatEntryId && !$('view-lookup').classList.contains('hidden')) {
+    if (activeChatEntryId && $('view-chat') && !$('view-chat').classList.contains('hidden')) {
       renderChats();
     }
   }, 3000);
