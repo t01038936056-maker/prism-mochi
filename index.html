@@ -90,7 +90,7 @@ html, body {
   background: radial-gradient(circle at 50% 38%, #FFFDF9 0%, #FFF2F7 58%, #FFE5F0 100%);
   opacity: 1;
   transform: scale(1);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: auto;
 }
 
@@ -903,7 +903,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 <body>
 <div id="curtain-overlay" aria-hidden="true">
   <div class="splash-box">
-    <img src="icon-180.png" alt="PRISM 앱 로고" class="splash-icon">
+    <img src="app-icon.png" alt="PRISM 앱 로고" class="splash-icon">
     <span class="splash-badge">PRISM · 사회과학융합부</span>
     <div class="splash-title">요거트 과일 찹쌀떡</div>
     <div class="splash-sub">신목고 제37회 새나무제 · 실시간 예약</div>
@@ -3307,8 +3307,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
     void ov.offsetWidth;
     setTimeout(() => {
       ov.classList.add('open');
-      setTimeout(() => ov.classList.add('hidden'), 680);
-    }, 850);
+      setTimeout(() => ov.classList.add('hidden'), 950);
+    }, 1750);
   }
 
   let activeChatEntryId = null;

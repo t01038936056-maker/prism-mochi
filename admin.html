@@ -349,7 +349,7 @@ input:focus { border-color: var(--pink); background: var(--surface); }
   background: radial-gradient(circle at 50% 38%, #FFFDF9 0%, #FFF2F7 58%, #FFE5F0 100%);
   opacity: 1;
   transform: scale(1);
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #app-splash.fade-out {
   opacity: 0;
@@ -1477,8 +1477,8 @@ button:active {
   if (splash) {
     setTimeout(() => {
       splash.classList.add('fade-out');
-      setTimeout(() => splash.classList.add('hidden'), 650);
-    }, 750);
+      setTimeout(() => splash.classList.add('hidden'), 950);
+    }, 1750);
   }
   startRealtimeStream();
   document.addEventListener('visibilitychange', () => {
