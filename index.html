@@ -2010,9 +2010,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
         const etaBig = document.createElement('div');
         etaBig.className = 'eta-big';
         etaBig.textContent = item.status === 'called'
-          ? '지금 바로 입장해 주세요!'
-          : item.customEta
-            ? item.customEta
+          ? '🚨 호출되었습니다! 지금 입장해 주세요!'
+          : (item.eta || item.customEta)
+            ? (item.eta || item.customEta)
             : aheadList.length === 0
               ? '바로 다음 차례! (준비해 주세요)'
               : (estWaitMins <= 0 ? '이번/다음 타임 곧 입장!' : '약 ' + estWaitMins + '분 뒤 입장 예상');

@@ -1223,6 +1223,7 @@ button:active {
         etaBtn.textContent = '🕒 저장';
         etaBtn.addEventListener('click', () => {
           item.eta = (etaInp.value || '').trim();
+          item.customEta = item.eta;
           saveEntry(item);
           showToast('🕒 ' + item.name + '님 입장 시간 안내를 저장했어요.');
         });
