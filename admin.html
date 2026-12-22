@@ -663,13 +663,18 @@ input:focus { border-color: var(--pink); background: var(--surface); }
     fbPut('qna/' + id, null);
   }
 
+  function itemQty(e, f) {
+    if (e && e.qty && e.qty[f] !== undefined) return Number(e.qty[f]) || 0;
+    return Number(e && e[f]) || 0;
+  }
+
   function getUsedStock() {
     const used = { blueberry: 0, mango: 0, muscat: 0 };
     loadEntries().forEach((e) => {
       if (e.status === 'canceled') return;
-      used.blueberry += Number(e.qty && e.qty.blueberry) || 0;
-      used.mango += Number(e.qty && e.qty.mango) || 0;
-      used.muscat += Number(e.qty && e.qty.muscat) || 0;
+      used.blueberry += itemQty(e, 'blueberry');
+      used.mango += itemQty(e, 'mango');
+      used.muscat += itemQty(e, 'muscat');
     });
     return used;
   }
@@ -906,12 +911,12 @@ input:focus { border-color: var(--pink); background: var(--surface); }
       rows.push([
         '#' + e.num,
         e.name,
-        e.classNo,
+        e.classInfo || e.classNo || '',
         e.people,
         e.phone,
-        (e.qty && e.qty.blueberry) || 0,
-        (e.qty && e.qty.mango) || 0,
-        (e.qty && e.qty.muscat) || 0,
+        itemQty(e, 'blueberry'),
+        itemQty(e, 'mango'),
+        itemQty(e, 'muscat'),
         e.status,
         e.pickupState || ''
       ]);
@@ -929,9 +934,9 @@ input:focus { border-color: var(--pink); background: var(--surface); }
         wPeople += Number(e.people) || 1;
       }
       if (e.status !== 'canceled') {
-        bb += Number(e.qty && e.qty.blueberry) || 0;
-        mg += Number(e.qty && e.qty.mango) || 0;
-        ms += Number(e.qty && e.qty.muscat) || 0;
+        bb += itemQty(e, 'blueberry');
+        mg += itemQty(e, 'mango');
+        ms += itemQty(e, 'muscat');
       }
     });
     $('st-waiting').textContent = wTeams + '팀 (' + wPeople + '명)';
@@ -960,7 +965,7 @@ input:focus { border-color: var(--pink); background: var(--surface); }
 
     if (adminSearchQuery) {
       list = list.filter((e) => {
-        const hay = ('#' + e.num + ' ' + e.name + ' ' + e.classNo + ' ' + e.phone).toLowerCase();
+        const hay = ('#' + e.num + ' ' + e.name + ' ' + (e.classInfo || e.classNo || '') + ' ' + e.phone).toLowerCase();
         return hay.includes(adminSearchQuery);
       });
     }
@@ -993,7 +998,8 @@ input:focus { border-color: var(--pink); background: var(--surface); }
 
       const nameEl = document.createElement('div');
       nameEl.className = 'q-name';
-      nameEl.textContent = '#' + String(item.num).padStart(2, '0') + ' ' + item.name + ' (' + item.classNo + ' · ' + item.people + '명)';
+      const clsStr = item.classInfo || item.classNo || '';
+      nameEl.textContent = '#' + String(item.num).padStart(2, '0') + ' ' + item.name + (clsStr ? ' (' + clsStr + ' · ' + item.people + '명)' : ' (' + item.people + '명)');
 
       const pill = document.createElement('span');
       pill.className = 'status-pill ' + item.status;
@@ -1019,7 +1025,7 @@ input:focus { border-color: var(--pink); background: var(--surface); }
 
       const flav = document.createElement('div');
       flav.className = 'q-flavors';
-      flav.textContent = '🫐 ' + ((item.qty && item.qty.blueberry) || 0) + ' · 🥭 ' + ((item.qty && item.qty.mango) || 0) + ' · 🍇 ' + ((item.qty && item.qty.muscat) || 0);
+      flav.textContent = '🫐 ' + itemQty(item, 'blueberry') + ' · 🥭 ' + itemQty(item, 'mango') + ' · 🍇 ' + itemQty(item, 'muscat');
       card.appendChild(flav);
 
       const acts = document.createElement('div');
