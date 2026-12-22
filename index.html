@@ -1183,23 +1183,6 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
     </div>
 
-    <!-- General Q&A Board & Direct Phone (for non-reservers too!) -->
-    <div class="card" id="qna-card-signup">
-      <h2 class="sec-title">📌 예약 전 · 이외 문의하는 곳</h2>
-      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;line-height:1.45;">
-        예약을 아직 안 했거나 기타 궁금한 점은 아래 게시판에 남겨 주세요! 급한 문의는 전화로도 받을 수 있어요.
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-        <a href="tel:01037746052" class="small-btn pink" style="text-decoration:none;">📞 이외 문의: 010-3774-6052</a>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <input type="text" id="qna-author" placeholder="닉네임 또는 학반 (선택)" maxlength="16" style="flex:1;min-width:130px;">
-        <input type="text" id="qna-question" placeholder="궁금한 점을 적어 주세요 (예: 알레르기, 마감 여부 등)" maxlength="150" style="flex:2;min-width:190px;">
-        <button type="button" class="small-btn pink" id="btn-qna-post" style="min-width:74px;justify-content:center;">등록</button>
-      </div>
-      <div class="error-msg" id="qna-err"></div>
-      <div id="qna-public-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
-    </div>
   </section>
 
   <!-- LOOKUP VIEW (CatchTable style) -->
@@ -1301,13 +1284,22 @@ input[type="text"], input[type="tel"], input[type="password"] {
       </div>
     </div>
 
-    <div class="card" id="qna-card-lookup">
-      <h2 class="sec-title">📌 이외 문의하는 곳 (비예약자도 가능)</h2>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <span style="font-size:13px;color:var(--muted);font-weight:600;">기타 문의는 게시판이나 전화로 편하게 연락 주세요!</span>
-        <a href="tel:01037746052" class="small-btn pink" style="text-decoration:none;min-height:34px;font-size:12.5px;">📞 010-3774-6052</a>
+    <!-- General Q&A Board & Direct Phone (for non-reservers too!) -->
+    <div class="card" id="qna-card-chat">
+      <h2 class="sec-title">📌 예약 전 · 이외 문의하는 곳</h2>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px;line-height:1.45;">
+        예약을 아직 안 했거나 기타 궁금한 점은 아래 게시판에 남겨 주세요! 급한 문의는 전화로도 받을 수 있어요.
       </div>
-      <div id="qna-lookup-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <a href="tel:01037746052" class="small-btn pink" style="text-decoration:none;">📞 이외 문의: 010-3774-6052</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="qna-author" placeholder="닉네임 또는 학반 (선택)" maxlength="16" style="flex:1;min-width:130px;">
+        <input type="text" id="qna-question" placeholder="궁금한 점을 적어 주세요 (예: 알레르기, 마감 여부 등)" maxlength="150" style="flex:2;min-width:190px;">
+        <button type="button" class="small-btn pink" id="btn-qna-post" style="min-width:74px;justify-content:center;">등록</button>
+      </div>
+      <div class="error-msg" id="qna-err"></div>
+      <div id="qna-public-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
     </div>
   </section>
 
@@ -3595,7 +3587,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   function renderQna() {
     const items = loadQna();
-    [$('qna-public-list'), $('qna-lookup-list')].forEach((container) => {
+    [$('qna-public-list')].filter(Boolean).forEach((container) => {
       if (!container) return;
       container.textContent = '';
       if (items.length === 0) {
