@@ -427,18 +427,26 @@ button:active {
         <div style="font-family:'Jua',sans-serif;font-size:16.5px;">⏱️ 관리자 행동 순서 (1타임 = 12.5분 · 총 12타임 96명)</div>
         <span style="font-size:11.5px;font-weight:800;color:var(--pink);">09:00 ~ 11:30 (150분)</span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:12.5px;font-weight:700;line-height:1.45;">
-        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;">
-          <strong style="color:var(--pink);">1️⃣ 입장·진행</strong><br>앞 팀 들어오면 오른쪽 <strong>🧼 1. 입장 → 🍡 2. 반죽</strong> 클릭
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:12.5px;font-weight:700;line-height:1.5;">
+        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
+          <strong style="color:var(--pink);">1️⃣ 대기 중인 사람 (호출 → 전화 → 입장)</strong><br>
+          • <strong>기본은 일괄호출!</strong> 앞 팀 <strong>🍓 3. 과일</strong> 때 왼쪽 <strong>📢 일괄 호출</strong> 1번만 클릭 (개별 <strong>📢 호출</strong>은 1팀만 따로 부를 때)<br>
+          • <strong>5분 초과만 전화:</strong> <strong>호출됨 (5분)</strong> 넘은 팀만 <strong>📞 전화</strong> → 부재 시 바로 <strong>✕ 취소</strong><br>
+          • <strong>도착 시:</strong> <strong>✅ 입장완료</strong> + 오른쪽 <strong>🚀 다음 타임(+1)</strong>
         </div>
-        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;">
-          <strong style="color:var(--pink);">2️⃣ 5~7분 전 호출</strong><br>앞 팀 <strong>🍓 3. 과일</strong> 시작할 때 왼쪽 <strong>📢 일괄 호출</strong> 클릭
+        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
+          <strong style="color:var(--pink);">2️⃣ 만드는 중에 보여주는 거</strong><br>
+          • 앞 팀 체험 속도에 맞춰 오른쪽 진행 단계 <strong>🧼 1. 입장 → 🍡 2. 반죽 → 🍓 3. 과일 → 🎁 4. 포장</strong>을 차례대로 눌러주기<br>
+          • 대기 화면에 실시간 중계 + 다음 조 호출 타이밍 기준이 됨
         </div>
-        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;">
-          <strong style="color:var(--pink);">3️⃣ 노쇼 컷 &amp; 타임</strong><br>5분 초과 팀만 <strong>📞 전화</strong> → 부재 시 바로 <strong>✕ 취소</strong><br>새 팀 입장 시 <strong>✅ 입장완료 + 🚀 다음 타임(+1)</strong>
+        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
+          <strong style="color:var(--pink);">3️⃣ 냉장 &amp; 수령</strong><br>
+          • 다 만들고 냉장고 넣을 때 <strong>[입장완료] 탭</strong> → <strong>🧊 냉장</strong><br>
+          • 20~30분 뒤 <strong>🛍️ 수령 호출</strong>(사이트 알림) → 미방문 시 <strong>📞 전화</strong> → 전달 후 <strong>✔️ 완료</strong>
         </div>
-        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:8px 10px;">
-          <strong style="color:var(--pink);">4️⃣ 냉장·수령</strong><br>냉장고 넣을 때 <strong>🧊 냉장</strong> → 20분 뒤 <strong>🛍️ 수령 호출</strong> → <strong>✔️ 완료</strong>
+        <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;">
+          <strong style="color:var(--pink);">4️⃣ 기타 문의 · 1:1 채팅</strong><br>
+          • 오른쪽 <strong>💬 학생 1:1 문의 채팅</strong>과 <strong>📌 기타 문의 게시판</strong>에 새 글이 뜨면 그때그때 바로 답글 달아 쳐내기
         </div>
       </div>
     </div>
@@ -677,7 +685,10 @@ button:active {
       if (!k || !k.startsWith(CHAT_PREFIX)) continue;
       try {
         const th = JSON.parse(localStorage.getItem(k));
-        if (th && th.entryId) list.push(th);
+        if (th && th.entryId) {
+          if (!Array.isArray(th.messages)) th.messages = [];
+          list.push(th);
+        }
       } catch (e) {}
     }
     list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -1163,10 +1174,15 @@ button:active {
           messages: [],
           closed: false
         };
+        if (!Array.isArray(th.messages)) th.messages = [];
         th.closed = false;
         saveThread(th);
         renderChats();
         $('admin-chat-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          const firstInp = $('admin-chat-list').querySelector('input[type="text"]');
+          if (firstInp) firstInp.focus();
+        }, 120);
         showToast('💬 ' + item.name + '님 채팅방을 열었어요.');
       });
       acts.appendChild(bChat);
@@ -1346,18 +1362,20 @@ button:active {
     }
 
     list.forEach((q) => {
+      const qText = q.question || q.text || '';
+      const qAns = q.answer || q.reply || '';
       const box = document.createElement('div');
       box.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
 
       const title = document.createElement('div');
       title.style.cssText = 'font-size:13px;font-weight:800;';
-      title.textContent = (q.author || '익명') + ' · ' + q.text;
+      title.textContent = (q.author || '익명') + ' · ' + qText;
       box.appendChild(title);
 
-      if (q.reply) {
+      if (qAns) {
         const rep = document.createElement('div');
         rep.style.cssText = 'font-size:12.5px;font-weight:700;color:var(--pink);margin-top:4px;';
-        rep.textContent = '↳ 관리자 답변: ' + q.reply;
+        rep.textContent = '↳ 관리자 답변: ' + qAns;
         box.appendChild(rep);
       }
 
@@ -1366,14 +1384,16 @@ button:active {
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.placeholder = '공개 답글 입력...';
-      inp.value = q.reply || '';
+      inp.value = qAns;
       inp.style.minHeight = '36px';
       const saveBtn = document.createElement('button');
       saveBtn.type = 'button';
       saveBtn.className = 'small-btn pink';
       saveBtn.textContent = '답글';
       saveBtn.addEventListener('click', () => {
-        q.reply = (inp.value || '').trim();
+        const val = (inp.value || '').trim();
+        q.answer = val;
+        q.reply = val;
         saveQna(q);
         renderAdminQna();
         showToast('📌 답글을 저장했어요.');
