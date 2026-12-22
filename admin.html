@@ -1258,12 +1258,14 @@ input:focus { border-color: var(--pink); background: var(--surface); }
 
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
-      closeBtn.className = 'small-btn';
-      closeBtn.textContent = '닫기';
+      closeBtn.className = 'small-btn danger';
+      closeBtn.textContent = '🔒 채팅 종료';
       closeBtn.addEventListener('click', () => {
         th.closed = true;
+        th.adminTypingAt = 0;
         saveThread(th);
         renderChats();
+        showToast('🔒 ' + th.sender + ' 채팅을 종료했어요.');
       });
 
       row.appendChild(inp);
