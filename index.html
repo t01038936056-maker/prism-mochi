@@ -1276,19 +1276,17 @@ input[type="text"], input[type="tel"], input[type="password"] {
     </div>
 
     <div id="admin-main" class="hidden">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="filter-chip active" data-admin-tab="ops">🎛️ 현장 진행</button>
-          <button type="button" class="filter-chip" data-admin-tab="inbox" id="btn-admin-tab-inbox">💬 문의·톡</button>
-          <button type="button" class="filter-chip" data-admin-tab="settings">⚙️ 설정</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <div id="admin-settings-summary" style="flex:1;min-width:200px;padding:8px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--border);font-size:13px;font-weight:800;line-height:1.4;">
+          현재 설정 불러오는 중...
         </div>
         <div style="display:flex;gap:6px;">
-          <button type="button" class="small-btn" id="btn-admin-refresh" style="min-height:36px;padding:6px 10px;">🔄</button>
-          <button type="button" class="small-btn" id="btn-admin-lock" style="min-height:36px;padding:6px 10px;">🔒 잠금</button>
+          <button type="button" class="small-btn" id="btn-admin-refresh" style="min-height:38px;padding:6px 12px;">🔄 새로고침</button>
+          <button type="button" class="small-btn" id="btn-admin-lock" style="min-height:38px;padding:6px 12px;">🔒 잠금</button>
         </div>
       </div>
 
-      <!-- TAB 1: OPS (Queue & Batch Call) -->
+      <!-- OPS: Queue & Batch Call -->
       <div id="admin-tab-ops">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--border);margin-bottom:10px;font-size:13px;font-weight:800;">
           <span>대기 <strong id="st-waiting" style="color:var(--pink);">0팀 (0명)</strong></span>
@@ -1327,30 +1325,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
         <div class="queue-list" id="queue-list"></div>
       </div>
 
-      <!-- TAB 2: INBOX (1:1 Chat & Public Q&A) -->
-      <div id="admin-tab-inbox" class="hidden">
-        <div class="card">
-          <div style="font-family:'Jua',sans-serif;font-size:18px;">💬 학생 1:1 문의 채팅</div>
-          <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
-            학생들이 남긴 질문에 바로 답변을 달 수 있어요.
-          </div>
-          <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-        </div>
-
-        <div class="card">
-          <div style="font-family:'Jua',sans-serif;font-size:18px;">📌 기타 문의 게시판</div>
-          <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
-            예약 전·비예약자가 남긴 공개 질문에 답글을 달거나 삭제할 수 있어요.
-          </div>
-          <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-        </div>
-      </div>
-
-      <!-- TAB 3: SETTINGS (Stage, Stock, Gate, CSV, Reset) -->
-      <div id="admin-tab-settings" class="hidden">
-        <div id="admin-settings-summary" style="padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--border);margin-bottom:10px;font-size:13px;font-weight:800;line-height:1.5;">
-          현재 설정 불러오는 중...
-        </div>
+      <!-- STAGE & SETTINGS -->
+      <div id="admin-tab-settings" style="margin-top:12px;">
         <div class="card">
           <div style="font-family:'Jua',sans-serif;font-size:18px;">🎬 현재 체험 팀 실시간 진행 단계 (앞 팀 현황)</div>
           <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;" id="admin-stage-desc">
@@ -1405,6 +1381,25 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <button type="button" class="small-btn" id="btn-mode-open">🟢 지금 바로 열기</button>
             <button type="button" class="small-btn danger" id="btn-mode-closed">🔴 재료 소진 마감</button>
             <a class="export-link" id="btn-export" download="prism-mochi-queue.csv" href="#">📥 CSV 명단 저장</a>
+          </div>
+        </div>
+
+        <!-- INBOX (1:1 Chat & Public Q&A) -->
+        <div id="admin-tab-inbox" style="margin-top:12px;">
+          <div class="card">
+            <div style="font-family:'Jua',sans-serif;font-size:18px;" id="admin-chat-heading">💬 학생 1:1 문의 채팅</div>
+            <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+              학생들이 남긴 질문에 바로 답변을 달 수 있어요.
+            </div>
+            <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div style="font-family:'Jua',sans-serif;font-size:18px;">📌 기타 문의 게시판</div>
+            <div style="font-size:13px;color:var(--muted);font-weight:600;margin:2px 0 10px;">
+              예약 전·비예약자가 남긴 공개 질문에 답글을 달거나 삭제할 수 있어요.
+            </div>
+            <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
         </div>
 
@@ -2548,19 +2543,6 @@ input[type="text"], input[type="tel"], input[type="password"] {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  let adminTab = 'ops';
-  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      adminTab = btn.dataset.adminTab;
-      document.querySelectorAll('[data-admin-tab]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.adminTab === adminTab);
-      });
-      if ($('admin-tab-ops')) $('admin-tab-ops').classList.toggle('hidden', adminTab !== 'ops');
-      if ($('admin-tab-inbox')) $('admin-tab-inbox').classList.toggle('hidden', adminTab !== 'inbox');
-      if ($('admin-tab-settings')) $('admin-tab-settings').classList.toggle('hidden', adminTab !== 'settings');
-    });
-  });
-
   document.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.filter;
@@ -3058,8 +3040,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           th.closed = false;
           saveThread(th);
           renderChats();
-          const inboxTabBtn = document.querySelector('[data-admin-tab="inbox"]');
-          if (inboxTabBtn) inboxTabBtn.click();
+          const inboxSec = $('admin-tab-inbox');
+          if (inboxSec) inboxSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
           showToast('💬 ' + item.name + '님과의 채팅방을 열었어요!');
         });
         moreActions.appendChild(chatInitBtn);
@@ -3320,9 +3302,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
     if (aBox) {
       const threads = loadChats().filter((th) => !th.closed);
       const totalUnread = threads.reduce((acc, th) => acc + th.messages.filter((m) => m.from === 'student' && !m.readByAdmin).length, 0);
-      const inboxTab = $('btn-admin-tab-inbox');
-      if (inboxTab) {
-        inboxTab.textContent = totalUnread > 0 ? '💬 문의·톡 (' + totalUnread + ')' : '💬 문의·톡';
+      const chatHeading = $('admin-chat-heading');
+      if (chatHeading) {
+        chatHeading.textContent = totalUnread > 0 ? '💬 학생 1:1 문의 채팅 (새 톡 ' + totalUnread + '건)' : '💬 학생 1:1 문의 채팅';
       }
       aBox.textContent = '';
       if (threads.length === 0) {
