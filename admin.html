@@ -773,7 +773,7 @@ input:focus { border-color: var(--pink); background: var(--surface); }
       showToast('호출할 대기 팀이 없어요.');
       return;
     }
-    const noticeText = ($('batch-notice-input').value || '').trim() || '10분 뒤 호연관 3층 기술실로 입장해 주세요!';
+    const noticeText = ($('batch-notice-input').value || '').trim() || '5분 내로 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요! (미도착·부재 시 자동 취소)';
     const now = Date.now();
     batch.selected.forEach((item) => {
       item.status = 'called';
