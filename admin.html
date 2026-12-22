@@ -4,9 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PRISM 관리자">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FF5C93">
-<link rel="icon" type="image/png" href="./app-icon.png">
+<link rel="manifest" href="./admin.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./admin-icon.png">
+<link rel="icon" type="image/png" href="./admin-icon.png">
 <title>PRISM 관리자 대시보드</title>
 <style>
 :root {
@@ -750,16 +754,6 @@ input:focus { border-color: var(--pink); background: var(--surface); }
       item.calledAt = now;
       item.adminNotice = noticeText;
       saveEntry(item);
-      const th = JSON.parse(localStorage.getItem(CHAT_PREFIX + item.id) || 'null') || {
-        entryId: item.id,
-        sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
-        last4: (item.phone || '').replace(/\D/g, '').slice(-4),
-        messages: [],
-        closed: false
-      };
-      th.closed = false;
-      th.messages.push({ from: 'admin', text: '📢 [일괄 호출] ' + noticeText, at: now, readByStudent: false });
-      saveThread(th);
     });
     renderAll();
     showToast('📢 ' + batch.selected.length + '팀(' + batch.totalPeople + '명)을 호출했어요!');
@@ -1046,20 +1040,11 @@ input:focus { border-color: var(--pink); background: var(--surface); }
           const bReady = document.createElement('button');
           bReady.type = 'button';
           bReady.className = 'act-btn call';
-          bReady.textContent = '🛍️ 수령 호출 (톡 알림)';
+          bReady.textContent = '🛍️ 수령 호출';
           bReady.addEventListener('click', () => {
             item.pickupState = 'ready';
+            item.pickupCalledAt = Date.now();
             saveEntry(item);
-            const th = JSON.parse(localStorage.getItem(CHAT_PREFIX + item.id) || 'null') || {
-              entryId: item.id,
-              sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
-              last4: (item.phone || '').replace(/\D/g, '').slice(-4),
-              messages: [],
-              closed: false
-            };
-            th.closed = false;
-            th.messages.push({ from: 'admin', text: '🛍️ 찹쌀떡이 다 식었어요! 호연관 3층 기술실로 찾으러 오세요!', at: Date.now(), readByStudent: false });
-            saveThread(th);
             renderAll();
           });
           acts.appendChild(bReady);
@@ -1325,7 +1310,29 @@ input:focus { border-color: var(--pink); background: var(--surface); }
   applyRoleUI();
   if (adminRole) renderAll();
   syncFromFirebase(true);
-  setInterval(() => syncFromFirebase(false), 1200);
+
+  let sseTimer = null;
+  function startRealtimeStream() {
+    if (typeof EventSource === 'undefined') return;
+    try {
+      const es = new EventSource(FB_BASE + '.json');
+      const onEvt = () => {
+        clearTimeout(sseTimer);
+        sseTimer = setTimeout(() => syncFromFirebase(true), 40);
+      };
+      es.addEventListener('put', onEvt);
+      es.addEventListener('patch', onEvt);
+      es.onerror = () => {
+        es.close();
+        setTimeout(startRealtimeStream, 3000);
+      };
+    } catch (e) {}
+  }
+  startRealtimeStream();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncFromFirebase(true);
+  });
+  setInterval(() => syncFromFirebase(false), 3000);
 })();
 </script>
 </body>
