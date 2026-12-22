@@ -917,6 +917,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
   <nav class="mode-bar" aria-label="화면 전환">
     <button type="button" class="mode-btn active" id="tab-signup">🍡 접수하기</button>
     <button type="button" class="mode-btn" id="tab-lookup">🔍 내 대기 확인</button>
+    <button type="button" class="mode-btn" id="tab-chat">💬 1:1 문의톡</button>
     <button type="button" class="mode-btn hidden" id="tab-staff">
       🔒 관리자 <span class="count-pill" id="waiting-badge">0</span>
     </button>
@@ -1821,12 +1822,20 @@ input[type="text"], input[type="tel"], input[type="password"] {
   function switchMode(mode) {
     $('tab-signup').classList.toggle('active', mode === 'signup');
     $('tab-lookup').classList.toggle('active', mode === 'lookup');
+    if ($('tab-chat')) $('tab-chat').classList.toggle('active', mode === 'chat');
     $('tab-staff').classList.toggle('active', mode === 'staff');
     $('view-signup').classList.toggle('hidden', mode !== 'signup');
-    $('view-lookup').classList.toggle('hidden', mode !== 'lookup');
+    $('view-lookup').classList.toggle('hidden', mode !== 'lookup' && mode !== 'chat');
     $('view-staff').classList.toggle('hidden', mode !== 'staff');
     if (mode === 'signup') refreshGate();
     else if (mode === 'lookup') renderLookup();
+    else if (mode === 'chat') {
+      renderLookup();
+      setTimeout(() => {
+        const card = $('student-chat-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
     else {
       $('pin-gate').classList.toggle('hidden', adminUnlocked);
       $('admin-main').classList.toggle('hidden', !adminUnlocked);
@@ -1836,6 +1845,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
   $('tab-signup').addEventListener('click', () => switchMode('signup'));
   $('tab-lookup').addEventListener('click', () => switchMode('lookup'));
+  if ($('tab-chat')) $('tab-chat').addEventListener('click', () => switchMode('chat'));
   $('tab-staff').addEventListener('click', () => switchMode('staff'));
 
   // Lookup (CatchTable style)
