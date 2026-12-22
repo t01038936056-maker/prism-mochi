@@ -745,8 +745,8 @@ input:focus { border-color: var(--pink); background: var(--surface); }
     $('admin-playbook').classList.toggle('hidden');
   });
 
-  $('btn-admin-refresh').addEventListener('click', () => {
-    syncFromFirebase(true);
+  $('btn-admin-refresh').addEventListener('click', async () => {
+    await syncFromFirebase(true);
     showToast('🔄 최신 상태로 새로고침했어요!');
   });
 
@@ -1359,7 +1359,7 @@ input:focus { border-color: var(--pink); background: var(--surface); }
     }
     const run = (async () => {
       try {
-        const res = await fetch(FB_BASE + '.json?t=' + Date.now());
+        const res = await fetch(FB_BASE + '.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const text = await res.text();
         if (text === lastFbSnapshot && !forceRender) return;

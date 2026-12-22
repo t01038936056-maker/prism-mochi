@@ -1538,7 +1538,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     }
     const run = (async () => {
       try {
-        const res = await fetch(FB_BASE + '.json?t=' + Date.now());
+        const res = await fetch(FB_BASE + '.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const text = await res.text();
         if (text === lastFbSnapshot && !forceRender) return;
@@ -3708,8 +3708,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
     showToast('🔄 최신 상태로 새로고침했어요!');
   }
 
-  function doManualRefresh() {
-    syncFromFirebase(true);
+  async function doManualRefresh() {
+    await syncFromFirebase(true);
     refreshAll();
   }
   $('btn-refresh-top').addEventListener('click', doManualRefresh);
