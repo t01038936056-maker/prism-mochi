@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PRISM 관리자">
+<meta name="theme-color" content="#FF5C93">
+<link rel="icon" type="image/png" href="./app-icon.png">
+<title>PRISM 관리자 대시보드</title>
+<style>
+:root {
+  --bg: #FFF6F9;
+  --surface: #FFFFFF;
+  --surface-soft: #FFF9EC;
+  --ink: #3A2539;
+  --muted: #7B6579;
+  --border: #3A2539;
+  --shadow: #F3C6D8;
+  --pink: #FF5C93;
+  --pink-soft: #FFE6F0;
+  --blue: #6D6AFE;
+  --blue-soft: #EEF0FF;
+  --mango: #F59E0B;
+  --mango-soft: #FFF5D6;
+  --green: #22C55E;
+  --green-soft: #E7FCEB;
+  --danger: #E11D48;
+  --danger-soft: #FFE4E9;
+  --radius: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1A1423;
+    --surface: #261E33;
+    --surface-soft: #312642;
+    --ink: #FFF5FA;
+    --muted: #C4B0C8;
+    --border: #5E4A75;
+    --shadow: #0E0A14;
+    --pink: #FF6FA0;
+    --pink-soft: #402035;
+    --blue: #8B89FF;
+    --blue-soft: #26274D;
+    --mango: #FBBF24;
+    --mango-soft: #3D3016;
+    --green: #4ADE80;
+    --green-soft: #183624;
+    --danger: #FB7185;
+    --danger-soft: #421825;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+.hidden { display: none !important; }
+
+.card {
+  background: var(--surface);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.pin-wrap {
+  max-width: 420px;
+  margin: 60px auto;
+  text-align: center;
+}
+
+.pin-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+input[type="text"], input[type="password"], input[type="number"] {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+}
+input:focus { border-color: var(--pink); background: var(--surface); }
+
+.submit-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 16px;
+  border: 2.5px solid var(--border);
+  background: var(--pink);
+  color: #FFF;
+  font-family: 'Jua', sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--border);
+}
+.submit-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--border); }
+
+.small-btn {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+}
+.small-btn.pink { background: var(--pink); color: #FFF; }
+.small-btn.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.small-btn.active { background: var(--ink); color: var(--surface); }
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  border: 2px solid var(--border);
+  background: var(--pink-soft);
+  color: var(--pink);
+}
+.role-pill.staff {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .admin-grid {
+    grid-template-columns: 1.25fr 0.95fr;
+  }
+}
+
+.batch-call-card {
+  background: linear-gradient(135deg, var(--pink-soft), var(--mango-soft));
+  border: 2.5px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.filter-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.filter-chip.active {
+  background: var(--pink);
+  color: #FFF;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.q-item {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+}
+.q-item.called { border-color: var(--pink); background: var(--pink-soft); }
+.q-item.entered { border-color: var(--green); }
+.q-item.canceled { opacity: 0.55; }
+
+.q-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.q-name { font-family: 'Jua', sans-serif; font-size: 17px; }
+.q-meta { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+.q-flavors { font-size: 12.5px; font-weight: 800; margin-top: 4px; }
+
+.status-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+}
+.status-pill.waiting { background: var(--mango-soft); color: #92400E; }
+.status-pill.called { background: var(--pink); color: #FFF; }
+.status-pill.entered { background: var(--green-soft); color: #166534; }
+.status-pill.canceled { background: var(--danger-soft); color: var(--danger); }
+
+.q-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.act-btn {
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1.8px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.act-btn.call { background: var(--pink-soft); color: var(--pink); }
+.act-btn.enter { background: var(--green-soft); color: #166534; }
+.act-btn.cancel { background: var(--danger-soft); color: var(--danger); }
+
+.ctrl-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.stock-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.stock-item label {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.empty-box {
+  text-align: center;
+  padding: 20px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.error-msg {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 800;
+  min-height: 18px;
+  margin-bottom: 6px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  z-index: 300;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- PIN LOCK -->
+  <div id="admin-lock" class="card pin-wrap">
+    <div style="font-size:38px;margin-bottom:6px;">🍡🔐</div>
+    <div class="pin-title">PRISM 관리자 대시보드</div>
+    <div style="font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:14px;">
+      아이패드 현장 관리용 대시보드입니다. 비밀번호를 입력하세요.
+    </div>
+    <input type="password" id="inp-pin" inputmode="numeric" placeholder="비밀번호 입력" maxlength="12" style="text-align:center;margin-bottom:10px;">
+    <div class="error-msg" id="pin-error"></div>
+    <button type="button" class="submit-btn" id="btn-pin-unlock">대시보드 열기</button>
+    <div style="margin-top:12px;">
+      <a href="./index.html" style="font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:none;">← 학생용 접수 페이지로 이동</a>
+    </div>
+  </div>
+
+  <!-- MAIN IPAD 2-COLUMN DASHBOARD -->
+  <div id="admin-main" class="hidden">
+    <div class="top-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="role-pill" id="role-badge">🛠️ PRISM 관리자</span>
+        <span id="admin-settings-summary" style="font-size:13px;font-weight:800;color:var(--ink);">불러오는 중...</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="./index.html" target="_blank" class="small-btn">↗ 학생 화면</a>
+        <button type="button" class="small-btn" id="btn-admin-refresh">🔄 새로고침</button>
+        <button type="button" class="small-btn" id="btn-admin-lock">🔒 잠금</button>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <!-- LEFT COLUMN: QUEUE & BATCH CALL -->
+      <div>
+        <div class="card" style="padding:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;">
+            <span>대기 <strong id="st-waiting" style="color:var(--pink);">0팀 (0명)</strong></span>
+            <span>예약 합계 · 🫐 <strong id="st-bb">0개</strong> · 🥭 <strong id="st-mg">0개</strong> · 🍇 <strong id="st-ms">0개</strong></span>
+          </div>
+        </div>
+
+        <div class="batch-call-card">
+          <div style="font-family:'Jua',sans-serif;font-size:17px;">📢 다음 조 (최대 8명) 일괄 호출</div>
+          <div style="font-size:13px;font-weight:700;margin:4px 0 8px;" id="batch-summary-text">현재 대기 중인 팀이 없어요.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" id="batch-notice-input" value="10분 뒤 호연관 3층 기술실(가정실 맞은편)로 입장해 주세요!" placeholder="다음 조에게 보낼 사이트 톡..." style="flex:1;min-width:200px;min-height:38px;">
+            <button type="button" class="small-btn pink" id="btn-batch-mark" style="min-height:38px;">📢 일괄 호출</button>
+          </div>
+        </div>
+
+        <input type="text" id="admin-search-input" placeholder="🔍 이름 · 학반 · #번호 · 뒷번호 빠른 검색..." style="margin-bottom:8px;">
+
+        <div class="filter-row">
+          <button type="button" class="filter-chip active" data-filter="active">대기·호출</button>
+          <button type="button" class="filter-chip" data-filter="entered">입장완료</button>
+          <button type="button" class="filter-chip" data-filter="all">전체</button>
+          <button type="button" class="filter-chip" data-filter="canceled">취소</button>
+        </div>
+
+        <div class="filter-row hidden" id="entered-subfilters">
+          <button type="button" class="filter-chip active" data-pickup-filter="all">전체</button>
+          <button type="button" class="filter-chip" data-pickup-filter="making">🧑‍🍳 체험중</button>
+          <button type="button" class="filter-chip" data-pickup-filter="chilling">🧊 냉장중</button>
+          <button type="button" class="filter-chip" data-pickup-filter="ready">🛍️ 수령대기</button>
+          <button type="button" class="filter-chip" data-pickup-filter="picked_up">✔️ 완료</button>
+        </div>
+
+        <div class="queue-list" id="queue-list"></div>
+      </div>
+
+      <!-- RIGHT COLUMN: STAGE, INBOX, MASTER SETTINGS -->
+      <div>
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:17.5px;">🎬 앞 팀 실시간 진행 단계</div>
+          <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px;" id="admin-stage-desc">대기자 화면에 바로 표시돼요.</div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn" data-stage="0">⏸️ 대기중</button>
+            <button type="button" class="small-btn" data-stage="1">🧼 1. 입장</button>
+            <button type="button" class="small-btn" data-stage="2">🍡 2. 반죽</button>
+            <button type="button" class="small-btn" data-stage="3">🍓 3. 과일</button>
+            <button type="button" class="small-btn" data-stage="4">🎁 4. 포장</button>
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="small-btn pink" id="btn-next-round">🚀 다음 타임 시작 (+1)</button>
+            <button type="button" class="small-btn" id="btn-reset-round">🔄 1타임 초기화</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:17.5px;" id="admin-chat-heading">💬 학생 1:1 문의 채팅</div>
+          <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:'Jua',sans-serif;font-size:17.5px;">📌 기타 문의 게시판</div>
+          <div id="admin-qna-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+        </div>
+
+        <!-- ADMIN SETTINGS -->
+        <div id="master-settings-zone">
+          <div class="card">
+            <div style="font-family:'Jua',sans-serif;font-size:17.5px;">🍡 맛별 총 준비 수량 (재고 한도)</div>
+            <div class="stock-inputs">
+              <div class="stock-item">
+                <label for="lim-bb">🫐 블루베리</label>
+                <input type="number" id="lim-bb" min="0" max="999" value="50">
+              </div>
+              <div class="stock-item">
+                <label for="lim-mg">🥭 망고</label>
+                <input type="number" id="lim-mg" min="0" max="999" value="40">
+              </div>
+              <div class="stock-item">
+                <label for="lim-ms">🍇 샤머</label>
+                <input type="number" id="lim-ms" min="0" max="999" value="60">
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <button type="button" class="small-btn pink" id="btn-save-limits">💾 재고 저장</button>
+              <button type="button" class="small-btn" id="btn-preset-limits">🎯 추천 (50·40·60)</button>
+              <span id="lim-remain-desc" style="font-size:12px;font-weight:700;color:var(--muted);width:100%;"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-family:'Jua',sans-serif;font-size:17.5px;">🚪 접수 오픈 상태 &amp; 백업</div>
+            <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px;" id="cfg-status-desc">자동: 12.24(목) 08:50 오픈</div>
+            <div class="ctrl-row">
+              <button type="button" class="small-btn" id="btn-mode-auto">⏰ 목 08:50 자동</button>
+              <button type="button" class="small-btn" id="btn-mode-open">🟢 지금 열기</button>
+              <button type="button" class="small-btn danger" id="btn-mode-closed">🔴 마감</button>
+              <a class="small-btn" id="btn-export" download="prism-mochi-queue.csv" href="#">📥 CSV 저장</a>
+            </div>
+          </div>
+
+          <div class="card" style="border-color:var(--danger);">
+            <div style="font-family:'Jua',sans-serif;font-size:17.5px;color:var(--danger);">🗑️ 테스트 데이터 전체 초기화</div>
+            <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin:4px 0 8px;">실제 축제 운영 중에는 절대 누르지 마세요.</div>
+            <button type="button" class="small-btn danger" id="btn-reset-all-step1">🗑️ 전체 초기화 시작</button>
+            <div id="reset-confirm-box" class="hidden" style="margin-top:10px;padding:10px;border-radius:12px;background:var(--danger-soft);border:2px solid var(--danger);">
+              <div style="font-size:12.5px;font-weight:800;color:var(--danger);margin-bottom:6px;">⚠️ [2차 확인] 영구 삭제하려면 아래에 '초기화'를 입력하세요.</div>
+              <input type="text" id="reset-confirm-input" placeholder="'초기화' 입력" autocomplete="off" style="margin-bottom:8px;background:#FFF;">
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="small-btn danger" id="btn-reset-all-step2" disabled style="opacity:0.45;">🚨 네, 전부 초기화</button>
+                <button type="button" class="small-btn" id="btn-reset-all-cancel">취소</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+(function () {
+  const PREFIX = 'prism_q_';
+  const CFG_GATE_KEY = 'prism_cfg_gate';
+  const CFG_LIMITS_KEY = 'prism_cfg_limits';
+  const CFG_STAGE_KEY = 'prism_cfg_stage';
+  const CHAT_PREFIX = 'prism_chat_';
+  const QNA_PREFIX = 'prism_qna_';
+  const FB_BASE = 'https://prism2-9e1ea-default-rtdb.asia-southeast1.firebasedatabase.app/prism';
+  const MASTER_HASH = '6e1a386281d9aa77560c0859e86ede93b8d0939b1661d768ac585480ff23ca39';
+  const STAFF_HASH = 'd16e90606c0f836a0ed040394e53ada0b099908732c4b7eb1820cd77b4c2090f';
+  const OPEN_TS = new Date('2026-12-24T08:50:00+09:00').getTime();
+  const BATCH_SIZE = 8;
+
+  let adminRole = sessionStorage.getItem('prism_admin_role') || '';
+  let currentFilter = 'active';
+  let currentPickupFilter = 'all';
+  let adminSearchQuery = '';
+  let cancelConfirmId = null;
+  let lastFbSnapshot = '';
+  let fbSyncPromise = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+  }
+
+  async function sha256Hex(str) {
+    const buf = new TextEncoder().encode(str);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function fbPut(path, val) {
+    try {
+      fetch(FB_BASE + '/' + path + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(val)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  function fbResetAll() {
+    try {
+      fetch(FB_BASE + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: { stage: { round: 1, step: 0 } } })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  function getLimits() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CFG_LIMITS_KEY) || '{}');
+      return {
+        blueberry: Number.isFinite(Number(raw.blueberry)) ? Number(raw.blueberry) : 50,
+        mango: Number.isFinite(Number(raw.mango)) ? Number(raw.mango) : 50,
+        muscat: Number.isFinite(Number(raw.muscat)) ? Number(raw.muscat) : 50
+      };
+    } catch (e) {
+      return { blueberry: 50, mango: 50, muscat: 50 };
+    }
+  }
+
+  function getStage() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CFG_STAGE_KEY) || '{}');
+      return {
+        round: Number(raw.round) >= 1 ? Number(raw.round) : 1,
+        step: Number(raw.step) >= 0 && Number(raw.step) <= 4 ? Number(raw.step) : 0
+      };
+    } catch (e) {
+      return { round: 1, step: 0 };
+    }
+  }
+
+  function loadEntries() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(PREFIX)) continue;
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (obj && obj.id) list.push(obj);
+      } catch (e) {}
+    }
+    list.sort((a, b) => (a.sortOrder || a.createdAt) - (b.sortOrder || b.createdAt));
+    list.forEach((item, idx) => { item.num = idx + 1; });
+    return list;
+  }
+
+  function saveEntry(item) {
+    localStorage.setItem(PREFIX + item.id, JSON.stringify(item));
+    fbPut('entries/' + item.id, item);
+  }
+
+  function loadChats() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(CHAT_PREFIX)) continue;
+      try {
+        const th = JSON.parse(localStorage.getItem(k));
+        if (th && th.entryId) list.push(th);
+      } catch (e) {}
+    }
+    list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return list;
+  }
+
+  function saveThread(th) {
+    th.updatedAt = Date.now();
+    localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th));
+    fbPut('chats/' + th.entryId, th);
+  }
+
+  function loadQna() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(QNA_PREFIX)) continue;
+      try {
+        const q = JSON.parse(localStorage.getItem(k));
+        if (q && q.id) list.push(q);
+      } catch (e) {}
+    }
+    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return list;
+  }
+
+  function saveQna(q) {
+    localStorage.setItem(QNA_PREFIX + q.id, JSON.stringify(q));
+    fbPut('qna/' + q.id, q);
+  }
+
+  function deleteQna(id) {
+    localStorage.removeItem(QNA_PREFIX + id);
+    fbPut('qna/' + id, null);
+  }
+
+  function getUsedStock() {
+    const used = { blueberry: 0, mango: 0, muscat: 0 };
+    loadEntries().forEach((e) => {
+      if (e.status === 'canceled') return;
+      used.blueberry += Number(e.qty && e.qty.blueberry) || 0;
+      used.mango += Number(e.qty && e.qty.mango) || 0;
+      used.muscat += Number(e.qty && e.qty.muscat) || 0;
+    });
+    return used;
+  }
+
+  function getRemainingStock() {
+    const lim = getLimits();
+    const used = getUsedStock();
+    return {
+      blueberry: Math.max(0, lim.blueberry - used.blueberry),
+      mango: Math.max(0, lim.mango - used.mango),
+      muscat: Math.max(0, lim.muscat - used.muscat)
+    };
+  }
+
+  function getNextBatch() {
+    const active = loadEntries().filter((e) => e.status === 'waiting' || e.status === 'called');
+    const selected = [];
+    let totalPeople = 0;
+    let overflowWarning = '';
+    for (let i = 0; i < active.length; i++) {
+      const e = active[i];
+      const p = Number(e.people) || 1;
+      if (totalPeople + p <= BATCH_SIZE) {
+        selected.push(e);
+        totalPeople += p;
+      } else {
+        const remain = BATCH_SIZE - totalPeople;
+        if (remain > 0) {
+          overflowWarning = '#' + String(e.num).padStart(2, '0') + ' ' + e.name + '님(' + p + '명)은 ' + (e.splitPref === 'together' ? '함께 입장 희망' : '나눠 입장 가능') + ' — 남은 자리 ' + remain + '명';
+        }
+        break;
+      }
+    }
+    return { selected, totalPeople, overflowWarning };
+  }
+
+  function applyRoleUI() {
+    const unlocked = adminRole === 'master';
+    $('admin-lock').classList.toggle('hidden', unlocked);
+    $('admin-main').classList.toggle('hidden', !unlocked);
+  }
+
+  async function tryUnlock() {
+    const pin = ($('inp-pin').value || '').trim();
+    if (!pin) return;
+    const hMaster = await sha256Hex('prism_master_' + pin);
+    if (hMaster === MASTER_HASH) {
+      adminRole = 'master';
+    } else {
+      $('pin-error').textContent = '비밀번호가 맞지 않아요.';
+      return;
+    }
+    sessionStorage.setItem('prism_admin_role', adminRole);
+    $('pin-error').textContent = '';
+    $('inp-pin').value = '';
+    applyRoleUI();
+    renderAll();
+  }
+
+  $('btn-pin-unlock').addEventListener('click', tryUnlock);
+  $('inp-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+  $('btn-admin-lock').addEventListener('click', () => {
+    adminRole = '';
+    sessionStorage.removeItem('prism_admin_role');
+    applyRoleUI();
+  });
+  $('btn-admin-refresh').addEventListener('click', () => {
+    syncFromFirebase(true);
+    showToast('🔄 최신 상태로 새로고침했어요!');
+  });
+
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('active', b.dataset.filter === currentFilter));
+      $('entered-subfilters').classList.toggle('hidden', currentFilter !== 'entered');
+      renderQueue();
+    });
+  });
+
+  document.querySelectorAll('[data-pickup-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentPickupFilter = btn.dataset.pickupFilter;
+      document.querySelectorAll('[data-pickup-filter]').forEach((b) => b.classList.toggle('active', b.dataset.pickupFilter === currentPickupFilter));
+      renderQueue();
+    });
+  });
+
+  $('admin-search-input').addEventListener('input', (e) => {
+    adminSearchQuery = (e.target.value || '').trim().toLowerCase();
+    renderQueue();
+  });
+
+  $('btn-batch-mark').addEventListener('click', () => {
+    const batch = getNextBatch();
+    if (batch.selected.length === 0) {
+      showToast('호출할 대기 팀이 없어요.');
+      return;
+    }
+    const noticeText = ($('batch-notice-input').value || '').trim() || '10분 뒤 호연관 3층 기술실로 입장해 주세요!';
+    const now = Date.now();
+    batch.selected.forEach((item) => {
+      item.status = 'called';
+      item.calledAt = now;
+      item.adminNotice = noticeText;
+      saveEntry(item);
+      const th = JSON.parse(localStorage.getItem(CHAT_PREFIX + item.id) || 'null') || {
+        entryId: item.id,
+        sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
+        last4: (item.phone || '').replace(/\D/g, '').slice(-4),
+        messages: [],
+        closed: false
+      };
+      th.closed = false;
+      th.messages.push({ from: 'admin', text: '📢 [일괄 호출] ' + noticeText, at: now, readByStudent: false });
+      saveThread(th);
+    });
+    renderAll();
+    showToast('📢 ' + batch.selected.length + '팀(' + batch.totalPeople + '명)을 호출했어요!');
+  });
+
+  document.querySelectorAll('[data-stage]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = getStage();
+      st.step = Number(btn.dataset.stage);
+      localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(st));
+      fbPut('config/stage', st);
+      renderStageControls();
+      showToast('🎬 진행 단계를 업데이트했어요!');
+    });
+  });
+
+  $('btn-next-round').addEventListener('click', () => {
+    const st = getStage();
+    st.round += 1;
+    st.step = 1;
+    localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(st));
+    fbPut('config/stage', st);
+    renderStageControls();
+    showToast('🚀 ' + st.round + '타임을 시작했어요!');
+  });
+
+  $('btn-reset-round').addEventListener('click', () => {
+    const st = { round: 1, step: 0 };
+    localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(st));
+    fbPut('config/stage', st);
+    renderStageControls();
+    showToast('🔄 1타임 대기중으로 초기화했어요.');
+  });
+
+  $('btn-save-limits').addEventListener('click', () => {
+    if (adminRole !== 'master') return;
+    const lim = {
+      blueberry: Math.max(0, Number($('lim-bb').value) || 0),
+      mango: Math.max(0, Number($('lim-mg').value) || 0),
+      muscat: Math.max(0, Number($('lim-ms').value) || 0)
+    };
+    localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(lim));
+    fbPut('config/limits', lim);
+    renderMasterSettings();
+    showToast('💾 재고 한도를 저장했어요!');
+  });
+
+  $('btn-preset-limits').addEventListener('click', () => {
+    if (adminRole !== 'master') return;
+    $('lim-bb').value = 50;
+    $('lim-mg').value = 40;
+    $('lim-ms').value = 60;
+    const lim = { blueberry: 50, mango: 40, muscat: 60 };
+    localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(lim));
+    fbPut('config/limits', lim);
+    renderMasterSettings();
+    showToast('🎯 추천 세팅(50·40·60) 저장 완료!');
+  });
+
+  function setGateMode(mode) {
+    if (adminRole !== 'master') return;
+    localStorage.setItem(CFG_GATE_KEY, mode);
+    fbPut('config/gate', mode);
+    renderMasterSettings();
+    showToast('🚪 접수 상태가 변경되었어요.');
+  }
+  $('btn-mode-auto').addEventListener('click', () => setGateMode('auto'));
+  $('btn-mode-open').addEventListener('click', () => setGateMode('open'));
+  $('btn-mode-closed').addEventListener('click', () => setGateMode('closed'));
+
+  $('btn-reset-all-step1').addEventListener('click', () => {
+    if (adminRole !== 'master') return;
+    $('reset-confirm-box').classList.remove('hidden');
+    $('reset-confirm-input').value = '';
+    $('btn-reset-all-step2').disabled = true;
+    $('btn-reset-all-step2').style.opacity = '0.45';
+  });
+  $('btn-reset-all-cancel').addEventListener('click', () => $('reset-confirm-box').classList.add('hidden'));
+  $('reset-confirm-input').addEventListener('input', (e) => {
+    const ok = (e.target.value || '').trim() === '초기화';
+    $('btn-reset-all-step2').disabled = !ok;
+    $('btn-reset-all-step2').style.opacity = ok ? '1' : '0.45';
+  });
+  $('btn-reset-all-step2').addEventListener('click', () => {
+    if (adminRole !== 'master') return;
+    const toDel = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX))) toDel.push(k);
+    }
+    toDel.forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem(CFG_STAGE_KEY, JSON.stringify({ round: 1, step: 0 }));
+    fbResetAll();
+    $('reset-confirm-box').classList.add('hidden');
+    renderAll();
+    showToast('🗑️ 모든 예약·채팅 데이터를 비웠어요.');
+  });
+
+  function renderStageControls() {
+    const st = getStage();
+    const names = ['⏸️ 대기중', '🧼 1. 입장·준비', '🍡 2. 떡피 반죽', '🍓 3. 과일·요거트', '🎁 4. 포장·마무리'];
+    $('admin-stage-desc').textContent = '현재 ' + st.round + '타임 · ' + (names[st.step] || names[0]);
+    document.querySelectorAll('[data-stage]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.stage) === st.step);
+    });
+  }
+
+  function renderMasterSettings() {
+    const lim = getLimits();
+    const rem = getRemainingStock();
+    const mode = localStorage.getItem(CFG_GATE_KEY) || 'auto';
+    const modeLabel = mode === 'open' ? '🟢 접수 오픈' : mode === 'closed' ? '🔴 마감' : (Date.now() >= OPEN_TS ? '🟢 자동 오픈중' : '⏰ 목 08:50 대기');
+    $('admin-settings-summary').textContent = modeLabel + ' · 남은 떡 🫐' + rem.blueberry + ' / 🥭' + rem.mango + ' / 🍇' + rem.muscat;
+
+    if (adminRole !== 'master') return;
+    if (document.activeElement !== $('lim-bb')) $('lim-bb').value = lim.blueberry;
+    if (document.activeElement !== $('lim-mg')) $('lim-mg').value = lim.mango;
+    if (document.activeElement !== $('lim-ms')) $('lim-ms').value = lim.muscat;
+    $('lim-remain-desc').textContent = '현재 남은 재고: 🫐 ' + rem.blueberry + ' · 🥭 ' + rem.mango + ' · 🍇 ' + rem.muscat;
+    $('cfg-status-desc').textContent = '현재 모드: ' + modeLabel;
+
+    const rows = [['번호', '이름', '학반', '인원', '전화번호', '블루베리', '망고', '샤머', '상태', '수령단계']];
+    loadEntries().forEach((e) => {
+      rows.push([
+        '#' + e.num,
+        e.name,
+        e.classNo,
+        e.people,
+        e.phone,
+        (e.qty && e.qty.blueberry) || 0,
+        (e.qty && e.qty.mango) || 0,
+        (e.qty && e.qty.muscat) || 0,
+        e.status,
+        e.pickupState || ''
+      ]);
+    });
+    const csv = '\uFEFF' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+    $('btn-export').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  }
+
+  function renderQueue() {
+    const entries = loadEntries();
+    let wTeams = 0, wPeople = 0, bb = 0, mg = 0, ms = 0;
+    entries.forEach((e) => {
+      if (e.status === 'waiting' || e.status === 'called') {
+        wTeams += 1;
+        wPeople += Number(e.people) || 1;
+      }
+      if (e.status !== 'canceled') {
+        bb += Number(e.qty && e.qty.blueberry) || 0;
+        mg += Number(e.qty && e.qty.mango) || 0;
+        ms += Number(e.qty && e.qty.muscat) || 0;
+      }
+    });
+    $('st-waiting').textContent = wTeams + '팀 (' + wPeople + '명)';
+    $('st-bb').textContent = bb + '개';
+    $('st-mg').textContent = mg + '개';
+    $('st-ms').textContent = ms + '개';
+
+    const batch = getNextBatch();
+    if (batch.selected.length === 0) {
+      $('batch-summary-text').textContent = '현재 대기 중인 팀이 없어요.';
+    } else {
+      const nums = batch.selected.map((x) => '#' + String(x.num).padStart(2, '0') + ' ' + x.name).join(', ');
+      $('batch-summary-text').textContent = '대상 ' + batch.selected.length + '팀(' + batch.totalPeople + '명): ' + nums + (batch.overflowWarning ? ' · ⚠️ ' + batch.overflowWarning : '');
+    }
+
+    let list = entries.filter((e) => {
+      if (currentFilter === 'active') return e.status === 'waiting' || e.status === 'called';
+      if (currentFilter === 'entered') return e.status === 'entered';
+      if (currentFilter === 'canceled') return e.status === 'canceled';
+      return true;
+    });
+
+    if (currentFilter === 'entered' && currentPickupFilter !== 'all') {
+      list = list.filter((e) => (e.pickupState || 'making') === currentPickupFilter);
+    }
+
+    if (adminSearchQuery) {
+      list = list.filter((e) => {
+        const hay = ('#' + e.num + ' ' + e.name + ' ' + e.classNo + ' ' + e.phone).toLowerCase();
+        return hay.includes(adminSearchQuery);
+      });
+    }
+
+    if (currentFilter === 'entered') {
+      list.sort((a, b) => {
+        const ap = a.pickupState === 'picked_up' ? 1 : 0;
+        const bp = b.pickupState === 'picked_up' ? 1 : 0;
+        if (ap !== bp) return ap - bp;
+        return a.num - b.num;
+      });
+    }
+
+    const qBox = $('queue-list');
+    qBox.textContent = '';
+    if (list.length === 0) {
+      const em = document.createElement('div');
+      em.className = 'empty-box';
+      em.textContent = '표시할 예약이 없어요.';
+      qBox.appendChild(em);
+      return;
+    }
+
+    list.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'q-item ' + item.status;
+
+      const top = document.createElement('div');
+      top.className = 'q-top';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'q-name';
+      nameEl.textContent = '#' + String(item.num).padStart(2, '0') + ' ' + item.name + ' (' + item.classNo + ' · ' + item.people + '명)';
+
+      const pill = document.createElement('span');
+      pill.className = 'status-pill ' + item.status;
+      if (item.status === 'waiting') pill.textContent = '대기중';
+      else if (item.status === 'called') {
+        const mins = item.calledAt ? Math.floor((Date.now() - item.calledAt) / 60000) : 0;
+        pill.textContent = mins >= 5 ? '호출됨 (' + mins + '분 경과 · 노쇼주의)' : '호출됨 (' + mins + '분)';
+      } else if (item.status === 'entered') {
+        const ps = item.pickupState || 'making';
+        pill.textContent = ps === 'chilling' ? '🧊 냉장중' : ps === 'ready' ? '🛍️ 수령대기' : ps === 'picked_up' ? '✔️ 완료' : '🧑‍🍳 체험중';
+      } else {
+        pill.textContent = '취소됨';
+      }
+
+      top.appendChild(nameEl);
+      top.appendChild(pill);
+      card.appendChild(top);
+
+      const meta = document.createElement('div');
+      meta.className = 'q-meta';
+      meta.textContent = '📞 ' + item.phone + (item.postponed ? ' · ⏭️ 순서미루기 사용' : '');
+      card.appendChild(meta);
+
+      const flav = document.createElement('div');
+      flav.className = 'q-flavors';
+      flav.textContent = '🫐 ' + ((item.qty && item.qty.blueberry) || 0) + ' · 🥭 ' + ((item.qty && item.qty.mango) || 0) + ' · 🍇 ' + ((item.qty && item.qty.muscat) || 0);
+      card.appendChild(flav);
+
+      const acts = document.createElement('div');
+      acts.className = 'q-actions';
+
+      if (item.status === 'waiting' || item.status === 'called') {
+        const bCall = document.createElement('button');
+        bCall.type = 'button';
+        bCall.className = 'act-btn call';
+        bCall.textContent = '📢 호출';
+        bCall.addEventListener('click', () => {
+          item.status = 'called';
+          item.calledAt = Date.now();
+          saveEntry(item);
+          renderAll();
+        });
+        acts.appendChild(bCall);
+
+        const bEnter = document.createElement('button');
+        bEnter.type = 'button';
+        bEnter.className = 'act-btn enter';
+        bEnter.textContent = '✅ 입장완료';
+        bEnter.addEventListener('click', () => {
+          item.status = 'entered';
+          item.pickupState = 'making';
+          saveEntry(item);
+          renderAll();
+        });
+        acts.appendChild(bEnter);
+      } else if (item.status === 'entered') {
+        const ps = item.pickupState || 'making';
+        if (ps === 'making') {
+          const bChill = document.createElement('button');
+          bChill.type = 'button';
+          bChill.className = 'act-btn';
+          bChill.textContent = '🧊 냉장 보관중';
+          bChill.addEventListener('click', () => {
+            item.pickupState = 'chilling';
+            saveEntry(item);
+            renderAll();
+          });
+          acts.appendChild(bChill);
+        } else if (ps === 'chilling') {
+          const bReady = document.createElement('button');
+          bReady.type = 'button';
+          bReady.className = 'act-btn call';
+          bReady.textContent = '🛍️ 수령 호출 (톡 알림)';
+          bReady.addEventListener('click', () => {
+            item.pickupState = 'ready';
+            saveEntry(item);
+            const th = JSON.parse(localStorage.getItem(CHAT_PREFIX + item.id) || 'null') || {
+              entryId: item.id,
+              sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
+              last4: (item.phone || '').replace(/\D/g, '').slice(-4),
+              messages: [],
+              closed: false
+            };
+            th.closed = false;
+            th.messages.push({ from: 'admin', text: '🛍️ 찹쌀떡이 다 식었어요! 호연관 3층 기술실로 찾으러 오세요!', at: Date.now(), readByStudent: false });
+            saveThread(th);
+            renderAll();
+          });
+          acts.appendChild(bReady);
+        } else if (ps === 'ready') {
+          const bDone = document.createElement('button');
+          bDone.type = 'button';
+          bDone.className = 'act-btn enter';
+          bDone.textContent = '✔️ 수령 완료';
+          bDone.addEventListener('click', () => {
+            item.pickupState = 'picked_up';
+            saveEntry(item);
+            renderAll();
+          });
+          acts.appendChild(bDone);
+        }
+      }
+
+      const bTel = document.createElement('a');
+      bTel.className = 'act-btn';
+      bTel.href = 'tel:' + (item.phone || '').replace(/\D/g, '');
+      bTel.textContent = '📞 전화';
+      acts.appendChild(bTel);
+
+      const bChat = document.createElement('button');
+      bChat.type = 'button';
+      bChat.className = 'act-btn';
+      bChat.textContent = '💬 톡';
+      bChat.addEventListener('click', () => {
+        const th = JSON.parse(localStorage.getItem(CHAT_PREFIX + item.id) || 'null') || {
+          entryId: item.id,
+          sender: '#' + String(item.num).padStart(2, '0') + ' ' + item.name,
+          last4: (item.phone || '').replace(/\D/g, '').slice(-4),
+          messages: [],
+          closed: false
+        };
+        th.closed = false;
+        saveThread(th);
+        renderChats();
+        $('admin-chat-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('💬 ' + item.name + '님 채팅방을 열었어요.');
+      });
+      acts.appendChild(bChat);
+
+      if (item.status !== 'canceled') {
+        const bCancel = document.createElement('button');
+        bCancel.type = 'button';
+        bCancel.className = 'act-btn cancel';
+        bCancel.textContent = cancelConfirmId === item.id ? '정말 취소?' : '✕ 취소';
+        bCancel.addEventListener('click', () => {
+          if (cancelConfirmId === item.id) {
+            item.status = 'canceled';
+            cancelConfirmId = null;
+            saveEntry(item);
+            renderAll();
+          } else {
+            cancelConfirmId = item.id;
+            renderQueue();
+          }
+        });
+        acts.appendChild(bCancel);
+      }
+
+      card.appendChild(acts);
+      qBox.appendChild(card);
+    });
+  }
+
+  function renderChats() {
+    const aBox = $('admin-chat-list');
+    const threads = loadChats().filter((th) => !th.closed);
+    const totalUnread = threads.reduce((acc, th) => acc + th.messages.filter((m) => m.from === 'student' && !m.readByAdmin).length, 0);
+    $('admin-chat-heading').textContent = totalUnread > 0 ? '💬 학생 1:1 문의 채팅 (새 톡 ' + totalUnread + '건)' : '💬 학생 1:1 문의 채팅';
+
+    aBox.textContent = '';
+    if (threads.length === 0) {
+      const em = document.createElement('div');
+      em.className = 'empty-box';
+      em.textContent = '진행 중인 1:1 문의 채팅이 없어요.';
+      aBox.appendChild(em);
+      return;
+    }
+
+    threads.forEach((th) => {
+      const unread = th.messages.filter((m) => m.from === 'student' && !m.readByAdmin).length;
+      const box = document.createElement('div');
+      box.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:800;';
+      head.textContent = th.sender + (unread > 0 ? ' 🔴 새 메시지 ' + unread : '');
+      box.appendChild(head);
+
+      const msgs = document.createElement('div');
+      msgs.style.cssText = 'display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;margin-bottom:8px;';
+      th.messages.forEach((m) => {
+        const line = document.createElement('div');
+        line.style.cssText = m.from === 'admin'
+          ? 'align-self:flex-end;background:var(--pink);color:#FFF;padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;'
+          : 'align-self:flex-start;background:var(--surface);border:1.5px solid var(--border);padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:700;';
+        line.textContent = m.text;
+        msgs.appendChild(line);
+      });
+      box.appendChild(msgs);
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '답변 입력...';
+      inp.style.minHeight = '36px';
+      const sendBtn = document.createElement('button');
+      sendBtn.type = 'button';
+      sendBtn.className = 'small-btn pink';
+      sendBtn.textContent = '전송';
+      const doReply = () => {
+        const txt = (inp.value || '').trim();
+        if (!txt) return;
+        th.messages.forEach((m) => { if (m.from === 'student') m.readByAdmin = true; });
+        th.messages.push({ from: 'admin', text: txt, at: Date.now(), readByStudent: false });
+        saveThread(th);
+        renderChats();
+      };
+      sendBtn.addEventListener('click', doReply);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doReply(); });
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'small-btn';
+      closeBtn.textContent = '닫기';
+      closeBtn.addEventListener('click', () => {
+        th.closed = true;
+        saveThread(th);
+        renderChats();
+      });
+
+      row.appendChild(inp);
+      row.appendChild(sendBtn);
+      row.appendChild(closeBtn);
+      box.appendChild(row);
+      aBox.appendChild(box);
+    });
+  }
+
+  function renderAdminQna() {
+    const qBox = $('admin-qna-list');
+    const list = loadQna();
+    qBox.textContent = '';
+    if (list.length === 0) {
+      const em = document.createElement('div');
+      em.className = 'empty-box';
+      em.textContent = '등록된 기타 문의가 없어요.';
+      qBox.appendChild(em);
+      return;
+    }
+
+    list.forEach((q) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'background:var(--surface-soft);border:2px solid var(--border);border-radius:14px;padding:10px;';
+
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:13px;font-weight:800;';
+      title.textContent = (q.author || '익명') + ' · ' + q.text;
+      box.appendChild(title);
+
+      if (q.reply) {
+        const rep = document.createElement('div');
+        rep.style.cssText = 'font-size:12.5px;font-weight:700;color:var(--pink);margin-top:4px;';
+        rep.textContent = '↳ 관리자 답변: ' + q.reply;
+        box.appendChild(rep);
+      }
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;margin-top:6px;';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '공개 답글 입력...';
+      inp.value = q.reply || '';
+      inp.style.minHeight = '36px';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'small-btn pink';
+      saveBtn.textContent = '답글';
+      saveBtn.addEventListener('click', () => {
+        q.reply = (inp.value || '').trim();
+        saveQna(q);
+        renderAdminQna();
+        showToast('📌 답글을 저장했어요.');
+      });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'small-btn danger';
+      delBtn.textContent = '삭제';
+      delBtn.addEventListener('click', () => {
+        deleteQna(q.id);
+        renderAdminQna();
+      });
+      row.appendChild(inp);
+      row.appendChild(saveBtn);
+      row.appendChild(delBtn);
+      box.appendChild(row);
+      qBox.appendChild(box);
+    });
+  }
+
+  function renderAll() {
+    if (!adminRole) return;
+    renderStageControls();
+    renderMasterSettings();
+    renderQueue();
+    renderChats();
+    renderAdminQna();
+  }
+
+  async function syncFromFirebase(forceRender) {
+    if (fbSyncPromise) {
+      if (!forceRender) return fbSyncPromise;
+      try { await fbSyncPromise; } catch (e) {}
+    }
+    const run = (async () => {
+      try {
+        const res = await fetch(FB_BASE + '.json?t=' + Date.now());
+        if (!res.ok) return;
+        const text = await res.text();
+        if (text === lastFbSnapshot && !forceRender) return;
+        lastFbSnapshot = text;
+        const data = JSON.parse(text) || {};
+
+        const toDel = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith(PREFIX) || k.startsWith(CHAT_PREFIX) || k.startsWith(QNA_PREFIX))) toDel.push(k);
+        }
+        toDel.forEach((k) => localStorage.removeItem(k));
+
+        if (data.entries) Object.values(data.entries).forEach((item) => item && item.id && localStorage.setItem(PREFIX + item.id, JSON.stringify(item)));
+        if (data.chats) Object.values(data.chats).forEach((th) => th && th.entryId && localStorage.setItem(CHAT_PREFIX + th.entryId, JSON.stringify(th)));
+        if (data.qna) Object.values(data.qna).forEach((q) => q && q.id && localStorage.setItem(QNA_PREFIX + q.id, JSON.stringify(q)));
+        if (data.config) {
+          if (data.config.gate) localStorage.setItem(CFG_GATE_KEY, data.config.gate);
+          if (data.config.limits) localStorage.setItem(CFG_LIMITS_KEY, JSON.stringify(data.config.limits));
+          if (data.config.stage) localStorage.setItem(CFG_STAGE_KEY, JSON.stringify(data.config.stage));
+        }
+
+        if (adminRole) {
+          const ae = document.activeElement;
+          const typingChat = ae && $('admin-chat-list').contains(ae);
+          const typingQna = ae && $('admin-qna-list').contains(ae);
+          renderStageControls();
+          renderMasterSettings();
+          renderQueue();
+          if (!typingChat) renderChats();
+          if (!typingQna) renderAdminQna();
+        }
+      } catch (e) {
+      } finally {
+        if (fbSyncPromise === run) fbSyncPromise = null;
+      }
+    })();
+    fbSyncPromise = run;
+    return run;
+  }
+
+  applyRoleUI();
+  if (adminRole) renderAll();
+  syncFromFirebase(true);
+  setInterval(() => syncFromFirebase(false), 1200);
+})();
+</script>
+</body>
+</html>
