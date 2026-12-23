@@ -1721,6 +1721,26 @@ input[type="text"], input[type="tel"], input[type="password"] {
       }
     };
   }
+  function getRemainingExcluding(excludeId) {
+    const limits = getLimits();
+    const all = loadEntries();
+    const used = { blueberry: 0, mango: 0, muscat: 0 };
+    all.forEach((x) => {
+      if (x.status !== 'canceled' && x.id !== excludeId) {
+        used.blueberry += Number(x.blueberry || (x.qty && x.qty.blueberry) || 0);
+        used.mango += Number(x.mango || (x.qty && x.qty.mango) || 0);
+        used.muscat += Number(x.muscat || (x.qty && x.qty.muscat) || 0);
+      }
+    });
+    return {
+      limits: limits,
+      remaining: {
+        blueberry: Math.max(0, limits.blueberry - used.blueberry),
+        mango: Math.max(0, limits.mango - used.mango),
+        muscat: Math.max(0, limits.muscat - used.muscat)
+      }
+    };
+  }
 
   function loadEntries() {
     const list = [];
@@ -2096,6 +2116,235 @@ input[type="text"], input[type="tel"], input[type="password"] {
       }
 
       if (item.status === 'waiting' || item.status === 'called') {
+        // Edit party size & flavors
+        const editWrap = document.createElement('div');
+        editWrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
+
+        const editToggleBtn = document.createElement('button');
+        editToggleBtn.type = 'button';
+        editToggleBtn.className = 'small-btn';
+        editToggleBtn.style.cssText = 'width:100%;justify-content:center;';
+        editToggleBtn.textContent = '✏️ 인원 · 맛 변경하기';
+
+        const editPanel = document.createElement('div');
+        editPanel.className = 'hidden';
+        editPanel.style.cssText = 'padding:12px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);display:flex;flex-direction:column;gap:8px;';
+
+        const editState = {
+          blueberry: Number(item.blueberry || (item.qty && item.qty.blueberry) || 0),
+          mango: Number(item.mango || (item.qty && item.qty.mango) || 0),
+          muscat: Number(item.muscat || (item.qty && item.qty.muscat) || 0),
+          splitPref: (item.splitPref === 'split') ? 'split' : 'carryover'
+        };
+
+        function renderEditPanel() {
+          editPanel.textContent = '';
+          const remInfo = getRemainingExcluding(item.id);
+          const curTotal = editState.blueberry + editState.mango + editState.muscat;
+
+          const head = document.createElement('div');
+          head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:800;';
+          head.innerHTML = '<span>인원 · 맛 수정 (1인 1떡)</span><span style="color:var(--pink);">총 ' + curTotal + '명</span>';
+          editPanel.appendChild(head);
+
+          [
+            { key: 'blueberry', label: '🫐 블루베리' },
+            { key: 'mango', label: '🥭 망고' },
+            { key: 'muscat', label: '🍇 샤인머스캣' }
+          ].forEach((fl) => {
+            const maxAllowed = remInfo.remaining[fl.key];
+            if (editState[fl.key] > maxAllowed) editState[fl.key] = maxAllowed;
+
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:12px;background:#FFF;border:1.5px solid var(--border);';
+
+            const left = document.createElement('div');
+            left.style.cssText = 'display:flex;flex-direction:column;';
+            const lbl = document.createElement('span');
+            lbl.style.cssText = 'font-size:13.5px;font-weight:800;';
+            lbl.textContent = fl.label;
+            const sub = document.createElement('span');
+            sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (maxAllowed > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
+            sub.textContent = maxAllowed > 0 ? ('최대 ' + maxAllowed + '개 가능') : '재고 품절';
+            left.append(lbl, sub);
+
+            const ctrl = document.createElement('div');
+            ctrl.style.cssText = 'display:flex;align-items:center;gap:8px;';
+            const bM = document.createElement('button');
+            bM.type = 'button';
+            bM.className = 'small-btn';
+            bM.style.minWidth = '34px';
+            bM.textContent = '−';
+            bM.disabled = editState[fl.key] <= 0;
+            bM.style.opacity = editState[fl.key] <= 0 ? '0.35' : '1';
+            bM.addEventListener('click', () => {
+              if (editState[fl.key] > 0) { editState[fl.key]--; renderEditPanel(); }
+            });
+
+            const valEl = document.createElement('strong');
+            valEl.style.cssText = 'min-width:18px;text-align:center;font-size:15px;';
+            valEl.textContent = String(editState[fl.key]);
+
+            const bP = document.createElement('button');
+            bP.type = 'button';
+            bP.className = 'small-btn';
+            bP.style.minWidth = '34px';
+            bP.textContent = '+';
+            bP.disabled = editState[fl.key] >= maxAllowed;
+            bP.style.opacity = editState[fl.key] >= maxAllowed ? '0.35' : '1';
+            bP.addEventListener('click', () => {
+              if (editState[fl.key] < maxAllowed) { editState[fl.key]++; renderEditPanel(); }
+            });
+
+            ctrl.append(bM, valEl, bP);
+            row.append(left, ctrl);
+            editPanel.appendChild(row);
+          });
+
+          if (curTotal >= 2) {
+            const prefRow = document.createElement('div');
+            prefRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;';
+            [
+              { val: 'carryover', text: '👯 다 같이 이월' },
+              { val: 'split', text: '🔀 쪼개져도 됨' }
+            ].forEach((opt) => {
+              const pb = document.createElement('button');
+              pb.type = 'button';
+              pb.className = 'small-btn' + (editState.splitPref === opt.val ? ' pink' : '');
+              pb.style.cssText = 'justify-content:center;font-size:12px;min-height:34px;';
+              pb.textContent = opt.text;
+              pb.addEventListener('click', () => {
+                editState.splitPref = opt.val;
+                renderEditPanel();
+              });
+              prefRow.appendChild(pb);
+            });
+            editPanel.appendChild(prefRow);
+          }
+
+          if (curTotal < 1) {
+            const zeroWarn = document.createElement('div');
+            zeroWarn.style.cssText = 'font-size:12px;font-weight:700;color:var(--danger);text-align:center;';
+            zeroWarn.textContent = '최소 1명 이상이어야 해요. 아예 못 오시면 아래 취소 버튼을 눌러 주세요.';
+            editPanel.appendChild(zeroWarn);
+          }
+
+          const saveEditBtn = document.createElement('button');
+          saveEditBtn.type = 'button';
+          saveEditBtn.className = 'small-btn pink';
+          saveEditBtn.style.cssText = 'width:100%;justify-content:center;min-height:38px;margin-top:2px;';
+          saveEditBtn.textContent = '✅ 변경 저장하기 (' + curTotal + '명)';
+          saveEditBtn.disabled = curTotal < 1;
+          saveEditBtn.style.opacity = curTotal < 1 ? '0.45' : '1';
+          saveEditBtn.addEventListener('click', async () => {
+            if (curTotal < 1) return;
+            saveEditBtn.disabled = true;
+            saveEditBtn.textContent = '저장 중...';
+            try {
+              await syncFromFirebase(true);
+            } catch (e) {}
+
+            const latest = loadEntries().find((x) => x.id === item.id);
+            if (!latest || (latest.status !== 'waiting' && latest.status !== 'called')) {
+              showToast('이미 입장했거나 취소된 접수라 변경할 수 없어요.');
+              refreshAll();
+              return;
+            }
+
+            const prevSnapshot = {
+              people: latest.people,
+              blueberry: Number(latest.blueberry || 0),
+              mango: Number(latest.mango || 0),
+              muscat: Number(latest.muscat || 0),
+              qty: latest.qty || { blueberry: Number(latest.blueberry || 0), mango: Number(latest.mango || 0), muscat: Number(latest.muscat || 0) },
+              splitPref: latest.splitPref
+            };
+
+            const latestRem = getRemainingExcluding(latest.id);
+            if (
+              editState.blueberry > latestRem.remaining.blueberry ||
+              editState.mango > latestRem.remaining.mango ||
+              editState.muscat > latestRem.remaining.muscat
+            ) {
+              showToast('방금 다른 분이 신청해서 남은 재고가 부족해요! 수량을 다시 확인해 주세요.');
+              renderEditPanel();
+              return;
+            }
+
+            const updated = Object.assign({}, latest, {
+              people: curTotal,
+              blueberry: editState.blueberry,
+              mango: editState.mango,
+              muscat: editState.muscat,
+              qty: { blueberry: editState.blueberry, mango: editState.mango, muscat: editState.muscat },
+              splitPref: curTotal >= 2 ? editState.splitPref : 'single',
+              updatedAt: Date.now()
+            });
+
+            localStorage.setItem(PREFIX + updated.id, JSON.stringify(updated));
+            try {
+              await fetch(FB_BASE + '/entries/' + encodeURIComponent(updated.id) + '.json', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updated)
+              });
+              await syncFromFirebase(true);
+            } catch (netErr) {}
+
+            // Optimistic concurrency check: verify total used does not exceed limits
+            const afterStock = getStockStatus();
+            const overStock =
+              (editState.blueberry > prevSnapshot.blueberry && afterStock.used.blueberry > afterStock.limits.blueberry) ||
+              (editState.mango > prevSnapshot.mango && afterStock.used.mango > afterStock.limits.mango) ||
+              (editState.muscat > prevSnapshot.muscat && afterStock.used.muscat > afterStock.limits.muscat);
+
+            if (overStock) {
+              const rolledBack = Object.assign({}, updated, prevSnapshot);
+              localStorage.setItem(PREFIX + rolledBack.id, JSON.stringify(rolledBack));
+              try {
+                await fetch(FB_BASE + '/entries/' + encodeURIComponent(rolledBack.id) + '.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(rolledBack)
+                });
+                await syncFromFirebase(true);
+              } catch (rbErr) {}
+              showToast('동시 신청으로 재고가 부족해 원래 수량으로 되돌렸어요.');
+              renderEditPanel();
+              return;
+            }
+
+            refreshBadge();
+            refreshGate();
+            renderStageTrackers();
+            updateMochiHint();
+            renderLookup();
+            if (adminUnlocked) {
+              renderAdminControls();
+              renderStaff();
+            }
+            showToast('✅ 인원·맛 변경 완료! (' + curTotal + '명 · 재고 및 대기열 반영됨)');
+          });
+          editPanel.appendChild(saveEditBtn);
+        }
+
+        editToggleBtn.addEventListener('click', () => {
+          const isHidden = editPanel.classList.contains('hidden');
+          if (isHidden) {
+            editState.blueberry = Number(item.blueberry || (item.qty && item.qty.blueberry) || 0);
+            editState.mango = Number(item.mango || (item.qty && item.qty.mango) || 0);
+            editState.muscat = Number(item.muscat || (item.qty && item.qty.muscat) || 0);
+            editState.splitPref = (item.splitPref === 'split') ? 'split' : 'carryover';
+            renderEditPanel();
+            editPanel.classList.remove('hidden');
+          } else {
+            editPanel.classList.add('hidden');
+          }
+        });
+
+        editWrap.append(editToggleBtn, editPanel);
+        card.appendChild(editWrap);
+
         if (item.postponed) {
           const usedNote = document.createElement('div');
           usedNote.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);font-size:12.5px;font-weight:700;color:var(--muted);text-align:center;';

@@ -588,6 +588,20 @@ button:active {
   </div>
 </div>
 
+<div id="edit-people-modal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(45,27,36,0.55);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:400px;background:#FFF;border:3px solid var(--border);border-radius:24px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,0.22);">
+    <div style="font-family:'Jua',sans-serif;font-size:19px;margin-bottom:4px;">✏️ 인원 · 맛 수량 수정</div>
+    <div id="edit-modal-title" style="font-size:13px;font-weight:800;color:var(--muted);margin-bottom:12px;"></div>
+    <div id="edit-flavor-rows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+    <div id="edit-split-pref-row" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;"></div>
+    <div id="edit-modal-summary" style="padding:10px 12px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);font-size:13px;font-weight:800;line-height:1.5;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="small-btn" id="btn-edit-cancel">취소</button>
+      <button type="button" class="small-btn pink" id="btn-edit-confirm">✅ 변경 저장</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   const PREFIX = 'prism_q_';
@@ -728,6 +742,203 @@ button:active {
     $('split-modal').style.display = 'none';
     renderAll();
     showToast('🔀 ' + enterSum + '명 먼저 입장 · ' + it.people + '명 대기 남김 완료!');
+  });
+
+  let editTargetItem = null;
+  let editPick = { blueberry: 0, mango: 0, muscat: 0, splitPref: 'carryover' };
+
+  function getRemainingExcluding(excludeId) {
+    const lim = getLimits();
+    const used = { blueberry: 0, mango: 0, muscat: 0 };
+    loadEntries().forEach((e) => {
+      if (e.status === 'canceled' || e.id === excludeId) return;
+      used.blueberry += itemQty(e, 'blueberry');
+      used.mango += itemQty(e, 'mango');
+      used.muscat += itemQty(e, 'muscat');
+    });
+    return {
+      limits: lim,
+      remaining: {
+        blueberry: Math.max(0, lim.blueberry - used.blueberry),
+        mango: Math.max(0, lim.mango - used.mango),
+        muscat: Math.max(0, lim.muscat - used.muscat)
+      }
+    };
+  }
+
+  function renderEditModal() {
+    if (!editTargetItem) return;
+    const it = editTargetItem;
+    const ob = itemQty(it, 'blueberry');
+    const om = itemQty(it, 'mango');
+    const os = itemQty(it, 'muscat');
+    const origTotal = Number(it.people) || (ob + om + os);
+    const remInfo = getRemainingExcluding(it.id);
+
+    $('edit-modal-title').textContent = '#' + String(it.num).padStart(2, '0') + ' ' + it.name + '님 (기존 ' + origTotal + '명 · 🫐' + ob + ' 🥭' + om + ' 🍇' + os + ')';
+
+    const rowsEl = $('edit-flavor-rows');
+    rowsEl.textContent = '';
+    [
+      { key: 'blueberry', label: '🫐 블루베리' },
+      { key: 'mango', label: '🥭 망고' },
+      { key: 'muscat', label: '🍇 샤인머스캣' }
+    ].forEach((fl) => {
+      const maxAllowed = remInfo.remaining[fl.key];
+      if (editPick[fl.key] > maxAllowed) editPick[fl.key] = maxAllowed;
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:12px;border:2px solid var(--border);background:#FFF;';
+
+      const left = document.createElement('div');
+      left.style.cssText = 'display:flex;flex-direction:column;';
+      const lbl = document.createElement('span');
+      lbl.style.fontWeight = '800';
+      lbl.textContent = fl.label;
+      const sub = document.createElement('span');
+      sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (maxAllowed > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
+      sub.textContent = maxAllowed > 0 ? ('최대 ' + maxAllowed + '개 가능') : '재고 품절';
+      left.append(lbl, sub);
+
+      const ctrl = document.createElement('div');
+      ctrl.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      const bM = document.createElement('button');
+      bM.type = 'button'; bM.className = 'small-btn'; bM.textContent = '−';
+      bM.style.minWidth = '34px';
+      bM.disabled = editPick[fl.key] <= 0;
+      bM.style.opacity = editPick[fl.key] <= 0 ? '0.35' : '1';
+      bM.addEventListener('click', () => {
+        if (editPick[fl.key] > 0) { editPick[fl.key]--; renderEditModal(); }
+      });
+
+      const val = document.createElement('strong');
+      val.textContent = editPick[fl.key];
+      val.style.minWidth = '18px'; val.style.textAlign = 'center';
+
+      const bP = document.createElement('button');
+      bP.type = 'button'; bP.className = 'small-btn'; bP.textContent = '+';
+      bP.style.minWidth = '34px';
+      bP.disabled = editPick[fl.key] >= maxAllowed;
+      bP.style.opacity = editPick[fl.key] >= maxAllowed ? '0.35' : '1';
+      bP.addEventListener('click', () => {
+        if (editPick[fl.key] < maxAllowed) { editPick[fl.key]++; renderEditModal(); }
+      });
+
+      ctrl.append(bM, val, bP);
+      row.append(left, ctrl);
+      rowsEl.appendChild(row);
+    });
+
+    const nextTotal = editPick.blueberry + editPick.mango + editPick.muscat;
+    const prefEl = $('edit-split-pref-row');
+    prefEl.textContent = '';
+    if (nextTotal >= 2) {
+      prefEl.style.display = 'grid';
+      [
+        { val: 'carryover', text: '👯 다같이 이월' },
+        { val: 'split', text: '🔀 쪼개기 OK' }
+      ].forEach((opt) => {
+        const pb = document.createElement('button');
+        pb.type = 'button';
+        pb.className = 'small-btn' + (editPick.splitPref === opt.val ? ' pink' : '');
+        pb.style.cssText = 'justify-content:center;font-size:12px;';
+        pb.textContent = opt.text;
+        pb.addEventListener('click', () => {
+          editPick.splitPref = opt.val;
+          renderEditModal();
+        });
+        prefEl.appendChild(pb);
+      });
+    } else {
+      prefEl.style.display = 'none';
+    }
+
+    $('edit-modal-summary').innerHTML =
+      '🔄 <strong>변경:</strong> ' + origTotal + '명 → <span style="color:var(--pink);">' + nextTotal + '명</span> (🫐' + editPick.blueberry + ' · 🥭' + editPick.mango + ' · 🍇' + editPick.muscat + ')<br>' +
+      '<span style="font-size:12px;color:var(--muted);">저장 시 떡 재고와 8명 타임 계산이 즉시 반영됩니다.</span>' +
+      (nextTotal < 1 ? '<br><span style="color:var(--danger);">최소 1명 이상이어야 해요. 아예 취소하려면 ✕ 취소 버튼을 누르세요.</span>' : '');
+    $('btn-edit-confirm').disabled = nextTotal < 1;
+    $('btn-edit-confirm').style.opacity = nextTotal < 1 ? '0.45' : '1';
+  }
+
+  function openEditModal(item) {
+    editTargetItem = item;
+    editPick = {
+      blueberry: itemQty(item, 'blueberry'),
+      mango: itemQty(item, 'mango'),
+      muscat: itemQty(item, 'muscat'),
+      splitPref: item.splitPref === 'split' ? 'split' : 'carryover'
+    };
+    renderEditModal();
+    $('edit-people-modal').style.display = 'flex';
+  }
+
+  $('btn-edit-cancel').addEventListener('click', () => {
+    editTargetItem = null;
+    $('edit-people-modal').style.display = 'none';
+  });
+
+  $('btn-edit-confirm').addEventListener('click', async () => {
+    if (!editTargetItem) return;
+    const nextTotal = editPick.blueberry + editPick.mango + editPick.muscat;
+    if (nextTotal < 1) return;
+
+    const btn = $('btn-edit-confirm');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+    try {
+      await syncFromFirebase(false);
+    } catch (e) {}
+
+    const latest = loadEntries().find((x) => x.id === editTargetItem.id);
+    if (!latest || latest.status === 'canceled') {
+      editTargetItem = null;
+      $('edit-people-modal').style.display = 'none';
+      btn.disabled = false;
+      btn.textContent = '✅ 변경 저장';
+      renderAll();
+      showToast('취소되었거나 없는 접수입니다.');
+      return;
+    }
+
+    const remInfo = getRemainingExcluding(latest.id);
+    if (
+      editPick.blueberry > remInfo.remaining.blueberry ||
+      editPick.mango > remInfo.remaining.mango ||
+      editPick.muscat > remInfo.remaining.muscat
+    ) {
+      btn.disabled = false;
+      btn.textContent = '✅ 변경 저장';
+      showToast('남은 재고보다 많이 입력할 수 없어요!');
+      renderEditModal();
+      return;
+    }
+
+    const updated = Object.assign({}, latest, {
+      people: nextTotal,
+      blueberry: editPick.blueberry,
+      mango: editPick.mango,
+      muscat: editPick.muscat,
+      qty: { blueberry: editPick.blueberry, mango: editPick.mango, muscat: editPick.muscat },
+      splitPref: nextTotal >= 2 ? editPick.splitPref : 'single',
+      updatedAt: Date.now()
+    });
+
+    localStorage.setItem(PREFIX + updated.id, JSON.stringify(updated));
+    try {
+      await fetch(FB_BASE + '/entries/' + encodeURIComponent(updated.id) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      });
+    } catch (e) {}
+
+    editTargetItem = null;
+    $('edit-people-modal').style.display = 'none';
+    btn.disabled = false;
+    btn.textContent = '✅ 변경 저장';
+    renderAll();
+    showToast('✏️ ' + updated.name + '님 ' + nextTotal + '명으로 수정 완료! (재고·대기열 반영됨)');
   });
 
   function showToast(msg) {
@@ -1342,6 +1553,15 @@ button:active {
         showToast('💬 ' + item.name + '님 채팅방을 열었어요.');
       });
       acts.appendChild(bChat);
+
+      if (item.status !== 'canceled' && item.pickupState !== 'picked_up') {
+        const bEdit = document.createElement('button');
+        bEdit.type = 'button';
+        bEdit.className = 'act-btn';
+        bEdit.textContent = '✏️ 인원수정';
+        bEdit.addEventListener('click', () => openEditModal(item));
+        acts.appendChild(bEdit);
+      }
 
       if (item.status !== 'canceled') {
         const bCancel = document.createElement('button');
