@@ -1204,7 +1204,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
             <div>🪑 <strong>8명 정원 쪼개짐 안내</strong>: 앞 팀과 합쳐 8명이 넘으면(예: 5명+4명), <strong>남은 자리에 나눠 들어가거나 뒷순서 소수 팀이 먼저 입장 후 다음 타임에 함께 참여</strong>할 수 있어요! (단, <strong>남은 재고가 충분할 때만</strong> 다음 타임 이월 가능 · 재고 소진 시 순서대로 마감)</div>
             <div>📢 <strong>호출은 사이트로만 공지! (전화는 미도착 시에만)</strong>: 입장 호출은 별도 전화 없이 이 사이트 알림으로만 공지되니 꼭 수시로 확인해 주세요! <strong>호출 후 3분 내 미도착 시 자동 취소될 수 있으니 [🔍 내 대기 확인]에 본인 전화번호 뒤 4자리를 넣고 🔄 새로고침하면서 꼭 수시로 확인해 주세요!</strong></div>
             <label class="agree-label">
-              <input type="checkbox" id="chk-agree" checked>
+              <input type="checkbox" id="chk-agree">
               <span><strong>호출은 사이트로만 공지</strong>되니 <strong>[🔍 내 대기 확인]을 수시로 새로고침</strong>하며, <strong>전화는 안 올 때만 비상용 · 3분 내 미도착 시 취소 · 기기당 1회 중복참여 불가</strong>를 확인했어요.</span>
             </label>
           </div>
@@ -1546,6 +1546,14 @@ input[type="text"], input[type="tel"], input[type="password"] {
       <button type="button" class="small-btn" id="btn-cancel-submit-confirm" style="flex:1;justify-content:center;min-height:44px;">다시 볼게요</button>
       <button type="button" class="submit-btn" id="btn-ok-submit-confirm" style="flex:1.6;min-height:44px;font-size:15px;">✅ 확인했고 접수!</button>
     </div>
+  </div>
+</div>
+
+<div class="celebrate-overlay hidden" id="checking-overlay" style="z-index:270;">
+  <div class="celebrate-box" style="border-color:var(--pink);max-width:340px;">
+    <div style="font-size:40px;line-height:1;">🔄</div>
+    <div style="font-family:'Jua',sans-serif;font-size:21px;color:var(--pink);margin-top:8px;">실시간 대기 · 재고 확인 중...</div>
+    <div style="font-size:13.5px;font-weight:700;color:var(--muted);margin-top:6px;line-height:1.45;">남은 떡 수량과 중복 접수 여부를<br>실시간으로 확인하고 있어요!</div>
   </div>
 </div>
 
@@ -2116,7 +2124,13 @@ input[type="text"], input[type="tel"], input[type="password"] {
       }
 
       if (item.status === 'waiting' || item.status === 'called') {
-        // Edit party size & flavors
+        // Edit party size & flavors (1회 한정 · 줄이기만 가능 · 2차 확인 후 반영)
+        if (item.editedOnce) {
+          const editedNote = document.createElement('div');
+          editedNote.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--surface-soft);border:1.5px solid var(--border);font-size:12.5px;font-weight:700;color:var(--muted);text-align:center;';
+          editedNote.textContent = '✏️ 인원 · 맛 변경 1회 사용 완료 (추가 변경 불가)';
+          card.appendChild(editedNote);
+        } else {
         const editWrap = document.createElement('div');
         editWrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
 
@@ -2124,7 +2138,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
         editToggleBtn.type = 'button';
         editToggleBtn.className = 'small-btn';
         editToggleBtn.style.cssText = 'width:100%;justify-content:center;';
-        editToggleBtn.textContent = '✏️ 인원 · 맛 변경하기';
+        editToggleBtn.textContent = '✏️ 인원 · 맛 변경하기 (1회 한정)';
 
         const editPanel = document.createElement('div');
         editPanel.className = 'hidden';
@@ -2141,7 +2155,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
           blueberry: origState.blueberry,
           mango: origState.mango,
           muscat: origState.muscat,
-          splitPref: (item.splitPref === 'split') ? 'split' : 'carryover'
+          splitPref: (item.splitPref === 'split') ? 'split' : 'carryover',
+          confirmStep: false
         };
 
         function renderEditPanel() {
@@ -2149,14 +2164,158 @@ input[type="text"], input[type="tel"], input[type="password"] {
           const curStock = getStockStatus();
           const curTotal = editState.blueberry + editState.mango + editState.muscat;
 
+          if (editState.confirmStep) {
+            const cBox = document.createElement('div');
+            cBox.style.cssText = 'padding:10px 12px;border-radius:12px;background:var(--danger-soft);border:2px solid var(--danger);font-size:13px;font-weight:800;line-height:1.5;';
+            cBox.innerHTML =
+              '<div style="color:var(--danger);font-size:14px;margin-bottom:4px;">⚠️ 2차 최종 확인</div>' +
+              '<div>변경 전: ' + origTotal + '명 (🫐' + origState.blueberry + ' · 🥭' + origState.mango + ' · 🍇' + origState.muscat + ')</div>' +
+              '<div style="color:var(--pink);">변경 후: ' + curTotal + '명 (🫐' + editState.blueberry + ' · 🥭' + editState.mango + ' · 🍇' + editState.muscat + ')</div>' +
+              '<div style="font-size:12px;color:var(--muted);margin-top:6px;">• 인원·맛 변경은 <strong>딱 1회만</strong> 가능하며 다시 못 바꿔요.<br>• 아래 확정 버튼을 누르는 즉시 재고에 반영됩니다.</div>';
+            editPanel.appendChild(cBox);
+
+            const cBtns = document.createElement('div');
+            cBtns.style.cssText = 'display:grid;grid-template-columns:1fr 1.6fr;gap:6px;';
+            const backBtn = document.createElement('button');
+            backBtn.type = 'button';
+            backBtn.className = 'small-btn';
+            backBtn.style.justifyContent = 'center';
+            backBtn.textContent = '← 돌아가기';
+            backBtn.addEventListener('click', () => {
+              editState.confirmStep = false;
+              renderEditPanel();
+            });
+
+            const finalBtn = document.createElement('button');
+            finalBtn.type = 'button';
+            finalBtn.className = 'small-btn pink';
+            finalBtn.style.cssText = 'justify-content:center;min-height:40px;';
+            finalBtn.textContent = '✅ 네, 최종 변경 확정!';
+            finalBtn.addEventListener('click', async () => {
+              finalBtn.disabled = true;
+              finalBtn.textContent = '실시간 재고 확인 중...';
+              try {
+                await syncFromFirebase(true);
+              } catch (e) {}
+
+              const latest = loadEntries().find((x) => x.id === item.id);
+              if (!latest || (latest.status !== 'waiting' && latest.status !== 'called') || latest.editedOnce) {
+                showToast('이미 변경했거나 입장/취소된 접수라 변경할 수 없어요.');
+                refreshAll();
+                return;
+              }
+
+              const prevSnapshot = {
+                people: latest.people,
+                blueberry: Number(latest.blueberry || 0),
+                mango: Number(latest.mango || 0),
+                muscat: Number(latest.muscat || 0),
+                qty: latest.qty || { blueberry: Number(latest.blueberry || 0), mango: Number(latest.mango || 0), muscat: Number(latest.muscat || 0) },
+                splitPref: latest.splitPref,
+                editedOnce: false
+              };
+
+              const latestOrigTotal = Number(latest.people) || (prevSnapshot.blueberry + prevSnapshot.mango + prevSnapshot.muscat);
+              if (curTotal > latestOrigTotal) {
+                showToast('인원은 기존 인원(' + latestOrigTotal + '명)보다 늘릴 수 없어요!');
+                editState.confirmStep = false;
+                renderEditPanel();
+                return;
+              }
+
+              const curStockNow = getStockStatus();
+              if (
+                editState.blueberry > prevSnapshot.blueberry + curStockNow.remaining.blueberry ||
+                editState.mango > prevSnapshot.mango + curStockNow.remaining.mango ||
+                editState.muscat > prevSnapshot.muscat + curStockNow.remaining.muscat
+              ) {
+                showToast('현재 남은 재고가 부족해서 해당 맛으로 변경할 수 없어요!');
+                editState.confirmStep = false;
+                renderEditPanel();
+                return;
+              }
+
+              const updated = Object.assign({}, latest, {
+                people: curTotal,
+                blueberry: editState.blueberry,
+                mango: editState.mango,
+                muscat: editState.muscat,
+                qty: { blueberry: editState.blueberry, mango: editState.mango, muscat: editState.muscat },
+                splitPref: curTotal >= 2 ? editState.splitPref : 'single',
+                editedOnce: true,
+                updatedAt: Date.now()
+              });
+
+              localStorage.setItem(PREFIX + updated.id, JSON.stringify(updated));
+              let putOk = false;
+              try {
+                const putRes = await fetch(FB_BASE + '/entries/' + encodeURIComponent(updated.id) + '.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(updated)
+                });
+                putOk = putRes && putRes.ok;
+                if (putOk) await syncFromFirebase(true);
+              } catch (netErr) {
+                putOk = false;
+              }
+
+              if (!putOk) {
+                localStorage.setItem(PREFIX + latest.id, JSON.stringify(latest));
+                showToast('네트워크 연결이 불안정해 변경되지 않았어요. 다시 시도해 주세요!');
+                finalBtn.disabled = false;
+                finalBtn.textContent = '✅ 네, 최종 변경 확정!';
+                return;
+              }
+
+              const afterStock = getStockStatus();
+              const overStock =
+                (editState.blueberry > prevSnapshot.blueberry && afterStock.used.blueberry > afterStock.limits.blueberry) ||
+                (editState.mango > prevSnapshot.mango && afterStock.used.mango > afterStock.limits.mango) ||
+                (editState.muscat > prevSnapshot.muscat && afterStock.used.muscat > afterStock.limits.muscat);
+
+              if (overStock) {
+                const rolledBack = Object.assign({}, updated, prevSnapshot);
+                localStorage.setItem(PREFIX + rolledBack.id, JSON.stringify(rolledBack));
+                try {
+                  await fetch(FB_BASE + '/entries/' + encodeURIComponent(rolledBack.id) + '.json', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(rolledBack)
+                  });
+                  await syncFromFirebase(true);
+                } catch (rbErr) {}
+                showToast('동시 신청으로 재고가 부족해 원래 수량으로 되돌렸어요.');
+                editState.confirmStep = false;
+                renderEditPanel();
+                return;
+              }
+
+              refreshBadge();
+              refreshGate();
+              renderStageTrackers();
+              updateMochiHint();
+              renderLookup();
+              if (adminUnlocked) {
+                renderAdminControls();
+                renderStaff();
+              }
+              showToast('✅ 인원·맛 최종 변경 완료! (' + curTotal + '명 · 재고 반영됨)');
+            });
+
+            cBtns.append(backBtn, finalBtn);
+            editPanel.appendChild(cBtns);
+            return;
+          }
+
           const head = document.createElement('div');
           head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:800;';
-          head.innerHTML = '<span>인원 · 맛 수정 (줄이기만 가능)</span><span style="color:var(--pink);">' + origTotal + '명 → ' + curTotal + '명</span>';
+          head.innerHTML = '<span>인원 · 맛 수정 (줄이기만 · 1회 한정)</span><span style="color:var(--pink);">' + origTotal + '명 → ' + curTotal + '명</span>';
           editPanel.appendChild(head);
 
           const ruleNote = document.createElement('div');
           ruleNote.style.cssText = 'font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.4;';
-          ruleNote.textContent = '※ 인원은 기존(' + origTotal + '명)보다 늘릴 수 없으며, 맛 변경은 현재 남은 재고 안에서만 가능해요.';
+          ruleNote.textContent = '※ 인원은 기존(' + origTotal + '명)보다 늘릴 수 없으며, 맛 변경은 현재 남은 재고 안에서만 가능해요. (확정 후 재고 반영)';
           editPanel.appendChild(ruleNote);
 
           [
@@ -2243,119 +2402,50 @@ input[type="text"], input[type="tel"], input[type="password"] {
             editPanel.appendChild(zeroWarn);
           }
 
+          const isUnchanged =
+            editState.blueberry === origState.blueberry &&
+            editState.mango === origState.mango &&
+            editState.muscat === origState.muscat &&
+            (curTotal < 2 || editState.splitPref === ((item.splitPref === 'split') ? 'split' : 'carryover'));
+
+          const btnRow = document.createElement('div');
+          btnRow.style.cssText = 'display:grid;grid-template-columns:1fr 1.5fr;gap:6px;margin-top:2px;';
+
+          const cancelEditBtn = document.createElement('button');
+          cancelEditBtn.type = 'button';
+          cancelEditBtn.className = 'small-btn';
+          cancelEditBtn.style.cssText = 'justify-content:center;min-height:38px;';
+          cancelEditBtn.textContent = '취소 (변경 안 함)';
+          cancelEditBtn.addEventListener('click', () => {
+            editPanel.classList.add('hidden');
+          });
+
           const saveEditBtn = document.createElement('button');
           saveEditBtn.type = 'button';
           saveEditBtn.className = 'small-btn pink';
-          saveEditBtn.style.cssText = 'width:100%;justify-content:center;min-height:38px;margin-top:2px;';
-          saveEditBtn.textContent = '✅ 변경 저장하기 (' + curTotal + '명)';
-          saveEditBtn.disabled = curTotal < 1;
-          saveEditBtn.style.opacity = curTotal < 1 ? '0.45' : '1';
-          saveEditBtn.addEventListener('click', async () => {
-            if (curTotal < 1) return;
-            saveEditBtn.disabled = true;
-            saveEditBtn.textContent = '저장 중...';
-            try {
-              await syncFromFirebase(true);
-            } catch (e) {}
-
-            const latest = loadEntries().find((x) => x.id === item.id);
-            if (!latest || (latest.status !== 'waiting' && latest.status !== 'called')) {
-              showToast('이미 입장했거나 취소된 접수라 변경할 수 없어요.');
-              refreshAll();
-              return;
-            }
-
-            const prevSnapshot = {
-              people: latest.people,
-              blueberry: Number(latest.blueberry || 0),
-              mango: Number(latest.mango || 0),
-              muscat: Number(latest.muscat || 0),
-              qty: latest.qty || { blueberry: Number(latest.blueberry || 0), mango: Number(latest.mango || 0), muscat: Number(latest.muscat || 0) },
-              splitPref: latest.splitPref
-            };
-
-            const latestOrigTotal = Number(latest.people) || (prevSnapshot.blueberry + prevSnapshot.mango + prevSnapshot.muscat);
-            if (curTotal > latestOrigTotal) {
-              showToast('인원은 기존 인원(' + latestOrigTotal + '명)보다 늘릴 수 없어요!');
-              renderEditPanel();
-              return;
-            }
-
-            const curStockNow = getStockStatus();
-            if (
-              editState.blueberry > prevSnapshot.blueberry + curStockNow.remaining.blueberry ||
-              editState.mango > prevSnapshot.mango + curStockNow.remaining.mango ||
-              editState.muscat > prevSnapshot.muscat + curStockNow.remaining.muscat
-            ) {
-              showToast('현재 남은 재고가 부족해서 해당 맛으로 변경할 수 없어요!');
-              renderEditPanel();
-              return;
-            }
-
-            const updated = Object.assign({}, latest, {
-              people: curTotal,
-              blueberry: editState.blueberry,
-              mango: editState.mango,
-              muscat: editState.muscat,
-              qty: { blueberry: editState.blueberry, mango: editState.mango, muscat: editState.muscat },
-              splitPref: curTotal >= 2 ? editState.splitPref : 'single',
-              updatedAt: Date.now()
-            });
-
-            localStorage.setItem(PREFIX + updated.id, JSON.stringify(updated));
-            try {
-              await fetch(FB_BASE + '/entries/' + encodeURIComponent(updated.id) + '.json', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(updated)
-              });
-              await syncFromFirebase(true);
-            } catch (netErr) {}
-
-            // Optimistic concurrency check: verify total used does not exceed limits
-            const afterStock = getStockStatus();
-            const overStock =
-              (editState.blueberry > prevSnapshot.blueberry && afterStock.used.blueberry > afterStock.limits.blueberry) ||
-              (editState.mango > prevSnapshot.mango && afterStock.used.mango > afterStock.limits.mango) ||
-              (editState.muscat > prevSnapshot.muscat && afterStock.used.muscat > afterStock.limits.muscat);
-
-            if (overStock) {
-              const rolledBack = Object.assign({}, updated, prevSnapshot);
-              localStorage.setItem(PREFIX + rolledBack.id, JSON.stringify(rolledBack));
-              try {
-                await fetch(FB_BASE + '/entries/' + encodeURIComponent(rolledBack.id) + '.json', {
-                  method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(rolledBack)
-                });
-                await syncFromFirebase(true);
-              } catch (rbErr) {}
-              showToast('동시 신청으로 재고가 부족해 원래 수량으로 되돌렸어요.');
-              renderEditPanel();
-              return;
-            }
-
-            refreshBadge();
-            refreshGate();
-            renderStageTrackers();
-            updateMochiHint();
-            renderLookup();
-            if (adminUnlocked) {
-              renderAdminControls();
-              renderStaff();
-            }
-            showToast('✅ 인원·맛 변경 완료! (' + curTotal + '명 · 재고 및 대기열 반영됨)');
+          saveEditBtn.style.cssText = 'justify-content:center;min-height:38px;';
+          saveEditBtn.textContent = '다음 (2차 확인) →';
+          saveEditBtn.disabled = curTotal < 1 || isUnchanged;
+          saveEditBtn.style.opacity = (curTotal < 1 || isUnchanged) ? '0.45' : '1';
+          saveEditBtn.addEventListener('click', () => {
+            if (curTotal < 1 || isUnchanged) return;
+            editState.confirmStep = true;
+            renderEditPanel();
           });
-          editPanel.appendChild(saveEditBtn);
+
+          btnRow.append(cancelEditBtn, saveEditBtn);
+          editPanel.appendChild(btnRow);
         }
 
-        editToggleBtn.addEventListener('click', () => {
+        editToggleBtn.addEventListener('click', async () => {
           const isHidden = editPanel.classList.contains('hidden');
           if (isHidden) {
-            editState.blueberry = Number(item.blueberry || (item.qty && item.qty.blueberry) || 0);
-            editState.mango = Number(item.mango || (item.qty && item.qty.mango) || 0);
-            editState.muscat = Number(item.muscat || (item.qty && item.qty.muscat) || 0);
+            try { await syncFromFirebase(true); } catch (_) {}
+            editState.blueberry = origState.blueberry;
+            editState.mango = origState.mango;
+            editState.muscat = origState.muscat;
             editState.splitPref = (item.splitPref === 'split') ? 'split' : 'carryover';
+            editState.confirmStep = false;
             renderEditPanel();
             editPanel.classList.remove('hidden');
           } else {
@@ -2365,6 +2455,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
         editWrap.append(editToggleBtn, editPanel);
         card.appendChild(editWrap);
+        }
 
         if (item.postponed) {
           const usedNote = document.createElement('div');
@@ -2818,8 +2909,10 @@ input[type="text"], input[type="tel"], input[type="password"] {
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = '🔄 실시간 재고 확인 중...';
+      submitBtn.textContent = '🔄 실시간 대기·재고 확인 중...';
     }
+    const chkOverlay = $('checking-overlay');
+    if (chkOverlay) chkOverlay.classList.remove('hidden');
     try {
       await syncFromFirebase(true);
       const st = getStockStatus();
@@ -2977,6 +3070,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
       err.textContent = '접수 중 일시적인 오류가 발생했어요. 다시 한 번 눌러 주세요.';
     } finally {
       isSubmitting = false;
+      const chkOverlay = $('checking-overlay');
+      if (chkOverlay) chkOverlay.classList.add('hidden');
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = origBtnText;
