@@ -887,6 +887,8 @@ button:active {
     const selected = [];
     let totalPeople = 0;
     let overflowWarning = '';
+    let overflowItemId = null;
+    let overflowRemain = 0;
     for (let i = 0; i < active.length; i++) {
       const e = active[i];
       const p = Number(e.people) || 1;
@@ -896,6 +898,8 @@ button:active {
       } else {
         const remain = BATCH_SIZE - totalPeople;
         if (remain > 0) {
+          overflowItemId = e.id;
+          overflowRemain = remain;
           let extra = '';
           if (e.splitPref === 'carryover') {
             for (let j = i + 1; j < active.length; j++) {
@@ -912,7 +916,7 @@ button:active {
         break;
       }
     }
-    return { selected, totalPeople, overflowWarning };
+    return { selected, totalPeople, overflowWarning, overflowItemId, overflowRemain };
   }
 
   function applyRoleUI() {
@@ -1261,11 +1265,11 @@ button:active {
         });
         acts.appendChild(bEnter);
 
-        if (Number(item.people) >= 2) {
+        if (Number(item.people) >= 2 && item.id === batch.overflowItemId) {
           const bSplit = document.createElement('button');
           bSplit.type = 'button';
           bSplit.className = 'act-btn';
-          bSplit.textContent = '🔀 분할입장';
+          bSplit.textContent = '🔀 분할입장 (' + batch.overflowRemain + '자리)';
           bSplit.addEventListener('click', () => openSplitModal(item));
           acts.appendChild(bSplit);
         }
