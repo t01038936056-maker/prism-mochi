@@ -2767,15 +2767,19 @@ input[type="text"], input[type="tel"], input[type="password"] {
       $('submit-confirm-modal').classList.add('hidden');
     });
   }
+  let isSubmitting = false;
+
   if ($('btn-ok-submit-confirm')) {
     $('btn-ok-submit-confirm').addEventListener('click', () => {
+      if (isSubmitting) return;
       $('submit-confirm-modal').classList.add('hidden');
       executeSignupSubmit();
     });
   }
 
-  $('signup-form').addEventListener('submit', (e) => {
+  $('signup-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const err = $('form-error');
     const name = $('inp-name').value.trim();
     const phone = $('inp-phone').value.trim();
@@ -2787,11 +2791,23 @@ input[type="text"], input[type="tel"], input[type="password"] {
     if (totalMochi === 0) { err.textContent = '희망 찹쌀떡을 최소 1개 이상 선택해 주세요.'; return; }
     if (totalMochi > people) { err.textContent = '찹쌀떡은 인당 1개(최대 ' + people + '개)까지만 선택할 수 있어요.'; return; }
     if (!$('chk-agree').checked) { err.textContent = '안내 사항 확인에 체크해 주세요.'; return; }
+
+    try { await syncFromFirebase(true); } catch (_) {}
+    refreshGate();
+    updateMochiHint();
+    const stPre = getStockStatus();
+    if (qty.blueberry > stPre.remaining.blueberry || qty.mango > stPre.remaining.mango || qty.muscat > stPre.remaining.muscat) {
+      err.textContent = '선택하신 맛의 남은 재고가 부족해요. 수량을 다시 확인해 주세요.';
+      return;
+    }
+
     err.textContent = '';
     $('submit-confirm-modal').classList.remove('hidden');
   });
 
   async function executeSignupSubmit() {
+    if (isSubmitting) return;
+    isSubmitting = true;
     const err = $('form-error');
     const submitBtn = $('signup-form').querySelector('button[type="submit"]');
     const origBtnText = submitBtn ? submitBtn.textContent : '';
@@ -2835,17 +2851,28 @@ input[type="text"], input[type="tel"], input[type="password"] {
         name: name, classInfo: classInfo, people: people, phone: phone,
         splitPref: people >= 2 ? splitPref : 'single',
         blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat,
+        qty: { blueberry: qty.blueberry, mango: qty.mango, muscat: qty.muscat },
         status: 'waiting', createdAt: Date.now()
       };
       localStorage.setItem(PREFIX + entry.id, JSON.stringify(entry));
+      let savedOk = false;
       try {
-        await fetch(FB_BASE + '/entries/' + encodeURIComponent(entry.id) + '.json', {
+        const putRes = await fetch(FB_BASE + '/entries/' + encodeURIComponent(entry.id) + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(entry)
         });
-        await syncFromFirebase(true);
-      } catch (netErr) {}
+        savedOk = putRes && putRes.ok;
+        if (savedOk) await syncFromFirebase(true);
+      } catch (netErr) {
+        savedOk = false;
+      }
+
+      if (!savedOk) {
+        localStorage.removeItem(PREFIX + entry.id);
+        err.textContent = '네트워크 연결이 불안정해 접수되지 않았어요. 잠시 후 다시 시도해 주세요!';
+        return;
+      }
 
       // Optimistic concurrency check: walk entries in chronological order so ONLY the later entry exceeding stock rolls back
       const verifyEntries = loadEntries();
@@ -2949,6 +2976,7 @@ input[type="text"], input[type="tel"], input[type="password"] {
     } catch (submitErr) {
       err.textContent = '접수 중 일시적인 오류가 발생했어요. 다시 한 번 눌러 주세요.';
     } finally {
+      isSubmitting = false;
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = origBtnText;
