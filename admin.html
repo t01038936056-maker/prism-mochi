@@ -772,10 +772,12 @@ button:active {
     const ob = itemQty(it, 'blueberry');
     const om = itemQty(it, 'mango');
     const os = itemQty(it, 'muscat');
+    const orig = { blueberry: ob, mango: om, muscat: os };
     const origTotal = Number(it.people) || (ob + om + os);
-    const remInfo = getRemainingExcluding(it.id);
+    const curStock = getRemainingStock();
+    const curTotal = editPick.blueberry + editPick.mango + editPick.muscat;
 
-    $('edit-modal-title').textContent = '#' + String(it.num).padStart(2, '0') + ' ' + it.name + '님 (기존 ' + origTotal + '명 · 🫐' + ob + ' 🥭' + om + ' 🍇' + os + ')';
+    $('edit-modal-title').textContent = '#' + String(it.num).padStart(2, '0') + ' ' + it.name + '님 (기존 ' + origTotal + '명 이하로만 축소 가능 · 🫐' + ob + ' 🥭' + om + ' 🍇' + os + ')';
 
     const rowsEl = $('edit-flavor-rows');
     rowsEl.textContent = '';
@@ -784,7 +786,8 @@ button:active {
       { key: 'mango', label: '🥭 망고' },
       { key: 'muscat', label: '🍇 샤인머스캣' }
     ].forEach((fl) => {
-      const maxAllowed = remInfo.remaining[fl.key];
+      const remNow = curStock[fl.key];
+      const maxAllowed = orig[fl.key] + remNow;
       if (editPick[fl.key] > maxAllowed) editPick[fl.key] = maxAllowed;
 
       const row = document.createElement('div');
@@ -796,8 +799,8 @@ button:active {
       lbl.style.fontWeight = '800';
       lbl.textContent = fl.label;
       const sub = document.createElement('span');
-      sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (maxAllowed > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
-      sub.textContent = maxAllowed > 0 ? ('최대 ' + maxAllowed + '개 가능') : '재고 품절';
+      sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (remNow > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
+      sub.textContent = remNow > 0 ? ('현재 남은 재고 ' + remNow + '개') : (orig[fl.key] > 0 ? '추가 변경 불가 (재고 0)' : '품절 (변경 불가)');
       left.append(lbl, sub);
 
       const ctrl = document.createElement('div');
@@ -815,13 +818,14 @@ button:active {
       val.textContent = editPick[fl.key];
       val.style.minWidth = '18px'; val.style.textAlign = 'center';
 
+      const canPlus = editPick[fl.key] < maxAllowed && curTotal < origTotal;
       const bP = document.createElement('button');
       bP.type = 'button'; bP.className = 'small-btn'; bP.textContent = '+';
       bP.style.minWidth = '34px';
-      bP.disabled = editPick[fl.key] >= maxAllowed;
-      bP.style.opacity = editPick[fl.key] >= maxAllowed ? '0.35' : '1';
+      bP.disabled = !canPlus;
+      bP.style.opacity = !canPlus ? '0.35' : '1';
       bP.addEventListener('click', () => {
-        if (editPick[fl.key] < maxAllowed) { editPick[fl.key]++; renderEditModal(); }
+        if (editPick[fl.key] < maxAllowed && curTotal < origTotal) { editPick[fl.key]++; renderEditModal(); }
       });
 
       ctrl.append(bM, val, bP);
@@ -901,15 +905,29 @@ button:active {
       return;
     }
 
-    const remInfo = getRemainingExcluding(latest.id);
+    const latestOrig = {
+      blueberry: itemQty(latest, 'blueberry'),
+      mango: itemQty(latest, 'mango'),
+      muscat: itemQty(latest, 'muscat')
+    };
+    const latestOrigTotal = Number(latest.people) || (latestOrig.blueberry + latestOrig.mango + latestOrig.muscat);
+    if (nextTotal > latestOrigTotal) {
+      btn.disabled = false;
+      btn.textContent = '✅ 변경 저장';
+      showToast('인원은 기존(' + latestOrigTotal + '명)보다 늘릴 수 없어요!');
+      renderEditModal();
+      return;
+    }
+
+    const curStockNow = getRemainingStock();
     if (
-      editPick.blueberry > remInfo.remaining.blueberry ||
-      editPick.mango > remInfo.remaining.mango ||
-      editPick.muscat > remInfo.remaining.muscat
+      editPick.blueberry > latestOrig.blueberry + curStockNow.blueberry ||
+      editPick.mango > latestOrig.mango + curStockNow.mango ||
+      editPick.muscat > latestOrig.muscat + curStockNow.muscat
     ) {
       btn.disabled = false;
       btn.textContent = '✅ 변경 저장';
-      showToast('남은 재고보다 많이 입력할 수 없어요!');
+      showToast('현재 남은 재고가 부족해서 해당 맛으로 변경할 수 없어요!');
       renderEditModal();
       return;
     }

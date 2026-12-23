@@ -2130,29 +2130,42 @@ input[type="text"], input[type="tel"], input[type="password"] {
         editPanel.className = 'hidden';
         editPanel.style.cssText = 'padding:12px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);display:flex;flex-direction:column;gap:8px;';
 
-        const editState = {
+        const origState = {
           blueberry: Number(item.blueberry || (item.qty && item.qty.blueberry) || 0),
           mango: Number(item.mango || (item.qty && item.qty.mango) || 0),
-          muscat: Number(item.muscat || (item.qty && item.qty.muscat) || 0),
+          muscat: Number(item.muscat || (item.qty && item.qty.muscat) || 0)
+        };
+        const origTotal = Number(item.people) || (origState.blueberry + origState.mango + origState.muscat);
+
+        const editState = {
+          blueberry: origState.blueberry,
+          mango: origState.mango,
+          muscat: origState.muscat,
           splitPref: (item.splitPref === 'split') ? 'split' : 'carryover'
         };
 
         function renderEditPanel() {
           editPanel.textContent = '';
-          const remInfo = getRemainingExcluding(item.id);
+          const curStock = getStockStatus();
           const curTotal = editState.blueberry + editState.mango + editState.muscat;
 
           const head = document.createElement('div');
           head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:800;';
-          head.innerHTML = '<span>인원 · 맛 수정 (1인 1떡)</span><span style="color:var(--pink);">총 ' + curTotal + '명</span>';
+          head.innerHTML = '<span>인원 · 맛 수정 (줄이기만 가능)</span><span style="color:var(--pink);">' + origTotal + '명 → ' + curTotal + '명</span>';
           editPanel.appendChild(head);
+
+          const ruleNote = document.createElement('div');
+          ruleNote.style.cssText = 'font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.4;';
+          ruleNote.textContent = '※ 인원은 기존(' + origTotal + '명)보다 늘릴 수 없으며, 맛 변경은 현재 남은 재고 안에서만 가능해요.';
+          editPanel.appendChild(ruleNote);
 
           [
             { key: 'blueberry', label: '🫐 블루베리' },
             { key: 'mango', label: '🥭 망고' },
             { key: 'muscat', label: '🍇 샤인머스캣' }
           ].forEach((fl) => {
-            const maxAllowed = remInfo.remaining[fl.key];
+            const remNow = curStock.remaining[fl.key];
+            const maxAllowed = origState[fl.key] + remNow;
             if (editState[fl.key] > maxAllowed) editState[fl.key] = maxAllowed;
 
             const row = document.createElement('div');
@@ -2164,8 +2177,8 @@ input[type="text"], input[type="tel"], input[type="password"] {
             lbl.style.cssText = 'font-size:13.5px;font-weight:800;';
             lbl.textContent = fl.label;
             const sub = document.createElement('span');
-            sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (maxAllowed > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
-            sub.textContent = maxAllowed > 0 ? ('최대 ' + maxAllowed + '개 가능') : '재고 품절';
+            sub.style.cssText = 'font-size:11.5px;font-weight:700;color:' + (remNow > 0 ? 'var(--muted)' : 'var(--danger)') + ';';
+            sub.textContent = remNow > 0 ? ('현재 남은 재고 ' + remNow + '개') : (origState[fl.key] > 0 ? '추가 변경 불가 (재고 0)' : '품절 (변경 불가)');
             left.append(lbl, sub);
 
             const ctrl = document.createElement('div');
@@ -2185,15 +2198,16 @@ input[type="text"], input[type="tel"], input[type="password"] {
             valEl.style.cssText = 'min-width:18px;text-align:center;font-size:15px;';
             valEl.textContent = String(editState[fl.key]);
 
+            const canPlus = editState[fl.key] < maxAllowed && curTotal < origTotal;
             const bP = document.createElement('button');
             bP.type = 'button';
             bP.className = 'small-btn';
             bP.style.minWidth = '34px';
             bP.textContent = '+';
-            bP.disabled = editState[fl.key] >= maxAllowed;
-            bP.style.opacity = editState[fl.key] >= maxAllowed ? '0.35' : '1';
+            bP.disabled = !canPlus;
+            bP.style.opacity = !canPlus ? '0.35' : '1';
             bP.addEventListener('click', () => {
-              if (editState[fl.key] < maxAllowed) { editState[fl.key]++; renderEditPanel(); }
+              if (editState[fl.key] < maxAllowed && curTotal < origTotal) { editState[fl.key]++; renderEditPanel(); }
             });
 
             ctrl.append(bM, valEl, bP);
@@ -2260,13 +2274,20 @@ input[type="text"], input[type="tel"], input[type="password"] {
               splitPref: latest.splitPref
             };
 
-            const latestRem = getRemainingExcluding(latest.id);
+            const latestOrigTotal = Number(latest.people) || (prevSnapshot.blueberry + prevSnapshot.mango + prevSnapshot.muscat);
+            if (curTotal > latestOrigTotal) {
+              showToast('인원은 기존 인원(' + latestOrigTotal + '명)보다 늘릴 수 없어요!');
+              renderEditPanel();
+              return;
+            }
+
+            const curStockNow = getStockStatus();
             if (
-              editState.blueberry > latestRem.remaining.blueberry ||
-              editState.mango > latestRem.remaining.mango ||
-              editState.muscat > latestRem.remaining.muscat
+              editState.blueberry > prevSnapshot.blueberry + curStockNow.remaining.blueberry ||
+              editState.mango > prevSnapshot.mango + curStockNow.remaining.mango ||
+              editState.muscat > prevSnapshot.muscat + curStockNow.remaining.muscat
             ) {
-              showToast('방금 다른 분이 신청해서 남은 재고가 부족해요! 수량을 다시 확인해 주세요.');
+              showToast('현재 남은 재고가 부족해서 해당 맛으로 변경할 수 없어요!');
               renderEditPanel();
               return;
             }
