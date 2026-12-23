@@ -765,7 +765,18 @@ button:active {
       } else {
         const remain = BATCH_SIZE - totalPeople;
         if (remain > 0) {
-          overflowWarning = '#' + String(e.num).padStart(2, '0') + ' ' + e.name + '님(' + p + '명)은 ' + (e.splitPref === 'together' ? '함께 입장 희망' : '나눠 입장 가능') + ' — 남은 자리 ' + remain + '명';
+          let extra = '';
+          if (e.splitPref === 'carryover') {
+            for (let j = i + 1; j < active.length; j++) {
+              const cand = active[j];
+              const cp = Number(cand.people) || 1;
+              if (cp <= remain) {
+                extra = ' (뒤 #' + String(cand.num).padStart(2, '0') + ' ' + cand.name + ' ' + cp + '명 먼저 호출 가능)';
+                break;
+              }
+            }
+          }
+          overflowWarning = '#' + String(e.num).padStart(2, '0') + ' ' + e.name + '님(' + p + '명)은 ' + (e.splitPref === 'carryover' ? '👯 다 같이 이월 희망' : '🔀 나눠 입장 가능') + ' — 남은 자리 ' + remain + '명' + extra;
         }
         break;
       }
@@ -1082,7 +1093,8 @@ button:active {
 
       const meta = document.createElement('div');
       meta.className = 'q-meta';
-      meta.textContent = '📞 ' + item.phone + (item.postponed ? ' · ⏭️ 순서미루기 사용' : '');
+      const splitLabel = Number(item.people) >= 2 ? (' · ' + (item.splitPref === 'carryover' ? '👯 다같이 이월' : '🔀 쪼개기 OK')) : '';
+      meta.textContent = '📞 ' + item.phone + splitLabel + (item.postponed ? ' · ⏭️ 순서미루기 사용' : '');
       card.appendChild(meta);
 
       const flav = document.createElement('div');
