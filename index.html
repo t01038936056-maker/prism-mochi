@@ -2437,10 +2437,9 @@ input[type="text"], input[type="tel"], input[type="password"] {
           editPanel.appendChild(btnRow);
         }
 
-        editToggleBtn.addEventListener('click', async () => {
+        editToggleBtn.addEventListener('click', () => {
           const isHidden = editPanel.classList.contains('hidden');
           if (isHidden) {
-            try { await syncFromFirebase(true); } catch (_) {}
             editState.blueberry = origState.blueberry;
             editState.mango = origState.mango;
             editState.muscat = origState.muscat;
