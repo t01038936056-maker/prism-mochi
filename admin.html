@@ -575,6 +575,19 @@ button:active {
 
 <div class="toast hidden" id="toast"></div>
 
+<div id="split-modal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(45,27,36,0.55);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:400px;background:#FFF;border:3px solid var(--border);border-radius:24px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,0.22);">
+    <div style="font-family:'Jua',sans-serif;font-size:19px;margin-bottom:4px;">🔀 분할 입장 (맛·인원 선택)</div>
+    <div id="split-modal-title" style="font-size:13px;font-weight:800;color:var(--muted);margin-bottom:12px;"></div>
+    <div id="split-flavor-rows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+    <div id="split-modal-summary" style="padding:10px 12px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);font-size:13px;font-weight:800;line-height:1.5;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="small-btn" id="btn-split-cancel">취소</button>
+      <button type="button" class="small-btn pink" id="btn-split-confirm">✅ 분할 입장 확정</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   const PREFIX = 'prism_q_';
@@ -598,6 +611,124 @@ button:active {
   let fbSyncPromise = null;
 
   const $ = (id) => document.getElementById(id);
+
+  let splitTargetItem = null;
+  let splitPick = { blueberry: 0, mango: 0, muscat: 0 };
+
+  function renderSplitModal() {
+    if (!splitTargetItem) return;
+    const it = splitTargetItem;
+    const ob = itemQty(it, 'blueberry');
+    const om = itemQty(it, 'mango');
+    const os = itemQty(it, 'muscat');
+    const total = Number(it.people) || (ob + om + os);
+    $('split-modal-title').textContent = '#' + String(it.num).padStart(2, '0') + ' ' + it.name + '님 (총 ' + total + '명 · 🫐' + ob + ' 🥭' + om + ' 🍇' + os + ')';
+
+    const flavors = [
+      { key: 'blueberry', label: '🫐 블루베리', max: ob },
+      { key: 'mango', label: '🥭 망고', max: om },
+      { key: 'muscat', label: '🍇 샤인머스캣', max: os }
+    ];
+    const rowsEl = $('split-flavor-rows');
+    rowsEl.textContent = '';
+    flavors.forEach((fl) => {
+      if (fl.max <= 0) return;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:12px;border:2px solid var(--border);background:#FFF;';
+      const lbl = document.createElement('span');
+      lbl.style.fontWeight = '800';
+      lbl.textContent = fl.label + ' (최대 ' + fl.max + ')';
+      const ctrl = document.createElement('div');
+      ctrl.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      const bM = document.createElement('button');
+      bM.type = 'button'; bM.className = 'small-btn'; bM.textContent = '−';
+      bM.style.minWidth = '34px';
+      bM.addEventListener('click', () => {
+        if (splitPick[fl.key] > 0) { splitPick[fl.key]--; renderSplitModal(); }
+      });
+      const val = document.createElement('strong');
+      val.textContent = splitPick[fl.key];
+      val.style.minWidth = '18px'; val.style.textAlign = 'center';
+      const bP = document.createElement('button');
+      bP.type = 'button'; bP.className = 'small-btn'; bP.textContent = '+';
+      bP.style.minWidth = '34px';
+      bP.addEventListener('click', () => {
+        const curSum = splitPick.blueberry + splitPick.mango + splitPick.muscat;
+        if (splitPick[fl.key] < fl.max && curSum < total - 1) {
+          splitPick[fl.key]++; renderSplitModal();
+        } else if (curSum >= total - 1) {
+          showToast('전원 입장은 ✅ 입장완료 버튼을 눌러 주세요!');
+        }
+      });
+      ctrl.appendChild(bM); ctrl.appendChild(val); ctrl.appendChild(bP);
+      row.appendChild(lbl); row.appendChild(ctrl);
+      rowsEl.appendChild(row);
+    });
+
+    const enterSum = splitPick.blueberry + splitPick.mango + splitPick.muscat;
+    const remSum = total - enterSum;
+    $('split-modal-summary').innerHTML =
+      '✅ <strong>이번 입장:</strong> ' + enterSum + '명 (🫐' + splitPick.blueberry + ' · 🥭' + splitPick.mango + ' · 🍇' + splitPick.muscat + ')<br>' +
+      '⏳ <strong>대기 남김:</strong> ' + remSum + '명 (🫐' + (ob - splitPick.blueberry) + ' · 🥭' + (om - splitPick.mango) + ' · 🍇' + (os - splitPick.muscat) + ')';
+    $('btn-split-confirm').disabled = enterSum <= 0 || enterSum >= total;
+    $('btn-split-confirm').style.opacity = (enterSum <= 0 || enterSum >= total) ? '0.45' : '1';
+  }
+
+  function openSplitModal(item) {
+    splitTargetItem = item;
+    splitPick = { blueberry: 0, mango: 0, muscat: 0 };
+    renderSplitModal();
+    $('split-modal').style.display = 'flex';
+  }
+
+  $('btn-split-cancel').addEventListener('click', () => {
+    splitTargetItem = null;
+    $('split-modal').style.display = 'none';
+  });
+
+  $('btn-split-confirm').addEventListener('click', () => {
+    if (!splitTargetItem) return;
+    const it = splitTargetItem;
+    const ob = itemQty(it, 'blueberry');
+    const om = itemQty(it, 'mango');
+    const os = itemQty(it, 'muscat');
+    const total = Number(it.people) || (ob + om + os);
+    const eb = splitPick.blueberry;
+    const em = splitPick.mango;
+    const es = splitPick.muscat;
+    const enterSum = eb + em + es;
+    if (enterSum <= 0 || enterSum >= total) return;
+
+    const cleanName = String(it.name || '').replace(/ \(남은인원\)$/, '');
+    const enteredPart = Object.assign({}, it, {
+      id: it.id + '_p' + Date.now().toString(36),
+      name: cleanName + ' (먼저입장)',
+      people: enterSum,
+      blueberry: eb,
+      mango: em,
+      muscat: es,
+      qty: { blueberry: eb, mango: em, muscat: es },
+      status: 'entered',
+      pickupState: 'making',
+      createdAt: Date.now()
+    });
+    saveEntry(enteredPart);
+
+    it.name = cleanName;
+    it.people = total - enterSum;
+    it.blueberry = ob - eb;
+    it.mango = om - em;
+    it.muscat = os - es;
+    it.qty = { blueberry: it.blueberry, mango: it.mango, muscat: it.muscat };
+    it.status = 'waiting';
+    it.calledAt = null;
+    saveEntry(it);
+
+    splitTargetItem = null;
+    $('split-modal').style.display = 'none';
+    renderAll();
+    showToast('🔀 ' + enterSum + '명 먼저 입장 · ' + it.people + '명 대기 남김 완료!');
+  });
 
   function showToast(msg) {
     const t = $('toast');
@@ -1129,6 +1260,15 @@ button:active {
           renderAll();
         });
         acts.appendChild(bEnter);
+
+        if (Number(item.people) >= 2) {
+          const bSplit = document.createElement('button');
+          bSplit.type = 'button';
+          bSplit.className = 'act-btn';
+          bSplit.textContent = '🔀 분할입장';
+          bSplit.addEventListener('click', () => openSplitModal(item));
+          acts.appendChild(bSplit);
+        }
       } else if (item.status === 'entered') {
         const ps = item.pickupState || 'making';
         if (ps === 'making') {
